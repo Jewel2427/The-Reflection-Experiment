@@ -149,3 +149,20 @@ html { scroll-behavior: smooth; }
 }
 @keyframes reflShine { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0% 0; } }
 @media (prefers-reduced-motion: reduce) { .h-script { animation: none; } }
+
+/* Elegant serif headline (reference: thin classic serif + swashy italic) */
+.hero h1 {
+  font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500;
+  letter-spacing: -.01em; line-height: .95; color: #1B4320;
+  font-size: clamp(54px, 7.4vw, 100px);
+}
+.h-script {
+  font-family: "Playfair Display", Georgia, serif; font-style: italic; font-weight: 500;
+  font-size: 1.08em; line-height: 1.12; letter-spacing: -.01em;
+  padding: 0 .1em .06em 0; margin: 0 0 .02em .18em;
+}
+.hero-lead {
+  font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-weight: 500;
+  font-size: clamp(20px, 1.8vw, 24px); line-height: 1.4; color: #2F4434; max-width: 480px;
+}
+@media (max-width: 760px) { .hero h1 { font-size: clamp(50px, 15vw, 66px); } }
