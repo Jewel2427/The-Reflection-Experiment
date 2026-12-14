@@ -24,9 +24,9 @@
   };
   var LEFT_COLOR = '#DCE5D8';
   var CATS = {
-    expense: ['Food', 'Transport', 'Bills & utilities', 'School / work', 'Shopping', 'Health', 'Fun & leisure', 'Other'],
-    income: ['Allowance', 'Salary', 'Side income', 'Gift', 'Other'],
-    saving: ['Emergency fund', 'Goal savings', 'Other']
+    expense: ['Groceries', 'Transportation', 'Bills & Utility', 'Health', 'Others'],
+    income: ['Salary', 'Bonus', 'Side hustle'],
+    saving: ['Emergency fund', 'Health Insurance', 'Business Funds', 'Parents Savings', 'Travel Funds', 'Ministry Funds']
   };
 
   /* ---------- helpers ---------- */
