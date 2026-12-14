@@ -343,3 +343,10 @@ html { scroll-behavior: smooth; }
 .nav-cta { color: #fff; border-color: rgba(255, 255, 255, 0.8); background: rgba(255, 255, 255, 0.08); }
 .nav-cta:hover { background: #fff; color: #1E5A24; }
 @media (max-width: 760px) { .hero::after { height: 130px; } }
+
+/* Back to the dark-shade nav, no tile */
+.topbar {
+  top: 0; left: 0; right: 0; height: 100px; padding: 0 5vw; border-radius: 0;
+  background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; box-shadow: none;
+}
+@media (max-width: 760px) { .topbar { top: 0; left: 0; right: 0; height: 76px; padding: 0 16px; border-radius: 0; } }
