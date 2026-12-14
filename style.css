@@ -350,3 +350,4 @@ html { scroll-behavior: smooth; }
   background: none; -webkit-backdrop-filter: none; backdrop-filter: none; border: 0; box-shadow: none;
 }
 @media (max-width: 760px) { .topbar { top: 0; left: 0; right: 0; height: 76px; padding: 0 16px; border-radius: 0; } }
+.brand img { object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35)); }
