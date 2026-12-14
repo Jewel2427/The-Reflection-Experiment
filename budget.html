@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Budget | The Reflection Experiment</title>
+  <meta name="description" content="Track your allowance, daily expenses, savings and debts, and see how well you manage your money.">
+  <meta name="theme-color" content="#1F5A23">
+  <link rel="icon" type="image/png" href="assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=27">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="The Reflection Experiment, home">
+      <img src="assets/img/logo-white.webp" alt="" width="40" height="40">
+      <span class="brand-name">The Reflection<br>Experiment</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a class="nav-link" href="index.html">Home</a>
+      <a class="nav-link" href="goals.html">Goals</a>
+      <a class="nav-link is-active" href="budget.html" aria-current="page">Budget</a>
+      <a class="nav-link" href="index.html#inquiry">Inquiry</a>
+    </nav>
+    <div class="menu">
+      <button class="menu-btn" type="button" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="menu-panel">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="menu-panel" id="menu-panel" aria-label="Menu" hidden>
+        <a href="index.html">Home</a>
+        <a href="goals.html">Goals</a>
+        <a href="budget.html" aria-current="page">Budget</a>
+        <a href="index.html#inquiry">Inquiry</a>
+        <a class="menu-cta" href="index.html#inquiry">Send an Inquiry <span aria-hidden="true">&rarr;</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="goals-page budget-page">
+    <img class="goals-bg" src="assets/img/hero.webp" alt="" width="1672" height="941">
+
+    <div class="budget-wrap">
+      <div class="goals-head">
+        <div class="month-nav">
+          <button type="button" id="month-prev" aria-label="Previous month">&lsaquo;</button>
+          <p class="goals-date" id="month-label">This month</p>
+          <button type="button" id="month-next" aria-label="Next month">&rsaquo;</button>
+        </div>
+        <h1>My <span class="h-script">Budget</span></h1>
+        <p class="goals-lead">See where your money goes: allowance, daily expenses, savings and debts.</p>
+      </div>
+
+      <!-- Overview: pie chart + score + totals -->
+      <section class="frost b-card b-overview" aria-labelledby="ov-title">
+        <h2 class="sr-only" id="ov-title">Money overview</h2>
+        <div class="b-chart-row">
+          <div class="b-chart">
+            <svg id="pie" viewBox="0 0 200 200" role="img" aria-labelledby="pie-desc"><title id="pie-desc">How this month's money is split</title></svg>
+            <div class="b-chart-center" aria-hidden="true">
+              <span id="pie-center-label">Left</span>
+              <strong id="pie-center-value">0</strong>
+            </div>
+            <div class="b-tip" id="pie-tip" role="status" hidden></div>
+          </div>
+          <div class="b-chart-side">
+            <div class="b-score" id="score" data-level="none">
+              <span class="b-score-icon" id="score-icon" aria-hidden="true">i</span>
+              <div>
+                <strong id="score-title">Add your allowance to start</strong>
+                <span id="score-text">Your money health score appears once you add money coming in this month.</span>
+              </div>
+            </div>
+            <table class="b-legend" aria-label="This month's money split">
+              <thead class="sr-only"><tr><th>Part</th><th>Amount</th><th>Share</th></tr></thead>
+              <tbody id="legend"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="b-stats" id="stats"></div>
+      </section>
+
+      <div class="b-grid">
+        <!-- Add an entry -->
+        <section class="frost b-card" aria-labelledby="add-title">
+          <h2 class="b-title" id="add-title">Add an entry</h2>
+          <div class="b-types" role="radiogroup" aria-label="Entry type" id="type-chips">
+            <button type="button" role="radio" data-type="expense" aria-checked="true">Expense</button>
+            <button type="button" role="radio" data-type="income" aria-checked="false">Allowance / Income</button>
+            <button type="button" role="radio" data-type="saving" aria-checked="false">Savings</button>
+            <button type="button" role="radio" data-type="debt" aria-checked="false">Debt payment</button>
+          </div>
+          <form id="entry-form" class="b-form" autocomplete="off">
+            <label class="b-field">
+              <span>Amount</span>
+              <input id="f-amount" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="0.00" required>
+            </label>
+            <label class="b-field" id="f-cat-wrap">
+              <span>Category</span>
+              <select id="f-cat"></select>
+            </label>
+            <label class="b-field" id="f-debt-wrap" hidden>
+              <span>Which debt or loan</span>
+              <select id="f-debt"></select>
+            </label>
+            <label class="b-field">
+              <span>Date</span>
+              <input id="f-date" type="date" required>
+            </label>
+            <label class="b-field b-field-wide">
+              <span>Note <em>(optional)</em></span>
+              <input id="f-note" type="text" maxlength="80" placeholder="e.g. Lunch with friends">
+            </label>
+            <button class="b-btn b-field-wide" type="submit">Add entry</button>
+            <p class="b-form-msg" id="form-msg" role="status"></p>
+          </form>
+        </section>
+
+        <div class="b-side">
+          <!-- Monthly spending budget -->
+          <section class="frost b-card" aria-labelledby="limit-title">
+            <h2 class="b-title" id="limit-title">Monthly spending budget</h2>
+            <form id="limit-form" class="b-inline">
+              <label class="sr-only" for="f-limit">Spending budget for this month</label>
+              <input id="f-limit" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Set a limit">
+              <button class="b-btn b-btn-sm" type="submit">Save</button>
+            </form>
+            <div class="b-meter-wrap" id="limit-meter" hidden>
+              <div class="b-meter-top"><span id="limit-used">0 spent</span><span id="limit-left">0 left</span></div>
+              <div class="b-meter" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="limit-fill"></span></div>
+            </div>
+            <p class="b-hint" id="limit-hint">Set how much you want to spend this month on expenses.</p>
+          </section>
+
+          <!-- Debts & loans -->
+          <section class="frost b-card" aria-labelledby="debt-title">
+            <h2 class="b-title" id="debt-title">Debts &amp; loans</h2>
+            <ul class="b-debts" id="debts"></ul>
+            <p class="b-hint" id="debts-empty">No debts or loans. Add one below to track paying it off.</p>
+            <form id="debt-form" class="b-debt-form" autocomplete="off">
+              <label class="sr-only" for="d-name">Debt or loan name</label>
+              <input id="d-name" type="text" maxlength="40" placeholder="Name (e.g. Student loan)" required>
+              <label class="sr-only" for="d-total">Total amount owed</label>
+              <input id="d-total" type="number" inputmode="decimal" min="0.01" step="0.01" placeholder="Total owed" required>
+              <button class="b-btn b-btn-sm" type="submit">Add</button>
+            </form>
+          </section>
+
+          <!-- Savings -->
+          <section class="frost b-card b-savings" aria-labelledby="save-title">
+            <h2 class="b-title" id="save-title">Savings</h2>
+            <div class="b-save-row">
+              <div><span class="b-save-label">This month</span><strong id="save-month">0</strong></div>
+              <div><span class="b-save-label">All time</span><strong id="save-all">0</strong></div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <!-- Daily expenses / all entries -->
+      <section class="frost b-card" aria-labelledby="list-title">
+        <div class="b-list-head">
+          <h2 class="b-title" id="list-title">Daily entries</h2>
+          <div class="b-filter" role="radiogroup" aria-label="Show" id="filter-chips">
+            <button type="button" role="radio" data-filter="all" aria-checked="true">All</button>
+            <button type="button" role="radio" data-filter="expense" aria-checked="false">Expenses</button>
+            <button type="button" role="radio" data-filter="income" aria-checked="false">Income</button>
+            <button type="button" role="radio" data-filter="saving" aria-checked="false">Savings</button>
+            <button type="button" role="radio" data-filter="debt" aria-checked="false">Debt</button>
+          </div>
+        </div>
+        <div id="days"></div>
+        <p class="goals-empty" id="list-empty">No entries this month yet. Add your allowance and first expense above.</p>
+        <div class="goals-foot">
+          <span class="goals-note">Saved on this device</span>
+          <label class="b-currency">Currency
+            <select id="currency">
+              <option value="PHP">₱ PHP</option>
+              <option value="USD">$ USD</option>
+              <option value="EUR">€ EUR</option>
+              <option value="GBP">£ GBP</option>
+              <option value="AUD">A$ AUD</option>
+              <option value="CAD">C$ CAD</option>
+              <option value="SGD">S$ SGD</option>
+              <option value="JPY">¥ JPY</option>
+            </select>
+          </label>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="script.js?v=1"></script>
+  <script src="budget.js?v=1"></script>
+</body>
+</html>

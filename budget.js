@@ -1,0 +1,351 @@
+/* My Budget: allowance, daily expenses, savings and debts, saved in this browser (localStorage).
+   The pie shows how this month's money in is split: expenses, debt payments, savings and what's left. */
+(function () {
+  'use strict';
+
+  /* ---------- storage ---------- */
+  var K = { entries: 'tre-budget-entries', limits: 'tre-budget-limits', debts: 'tre-debts', currency: 'tre-currency' };
+  function load(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
+  }
+  function save(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) { /* blocked or full */ } }
+
+  var entries = load(K.entries, []);  if (!Array.isArray(entries)) entries = [];
+  var limits = load(K.limits, {});    if (typeof limits !== 'object' || !limits) limits = {};
+  var debts = load(K.debts, []);      if (!Array.isArray(debts)) debts = [];
+  var currency = load(K.currency, 'PHP');
+
+  /* ---------- constants ---------- */
+  var TYPES = {
+    expense: { label: 'Expense', plural: 'Expenses', color: '#257de0' },
+    debt:    { label: 'Debt payment', plural: 'Debt payments', color: '#f47230' },
+    saving:  { label: 'Savings', plural: 'Savings', color: '#00b894' },
+    income:  { label: 'Allowance / Income', plural: 'Money in', color: '#2E6B2C' }
+  };
+  var LEFT_COLOR = '#DCE5D8';
+  var CATS = {
+    expense: ['Food', 'Transport', 'Bills & utilities', 'School / work', 'Shopping', 'Health', 'Fun & leisure', 'Other'],
+    income: ['Allowance', 'Salary', 'Side income', 'Gift', 'Other'],
+    saving: ['Emergency fund', 'Goal savings', 'Other']
+  };
+
+  /* ---------- helpers ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function ym(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+  function parseYmd(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function round2(n) { return Math.round(n * 100) / 100; }
+  var fmtCache = {};
+  function money(n) {
+    if (!fmtCache[currency]) {
+      try { fmtCache[currency] = new Intl.NumberFormat(undefined, { style: 'currency', currency: currency }); }
+      catch (e) { fmtCache[currency] = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    }
+    return fmtCache[currency].format(n);
+  }
+  function pct(part, whole) { return whole > 0 ? Math.round(part / whole * 100) : 0; }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+
+  var today = new Date();
+  var view = new Date(today.getFullYear(), today.getMonth(), 1);
+  var entryType = 'expense', listFilter = 'all';
+
+  function monthEntries() { var key = ym(view); return entries.filter(function (e) { return e.date.slice(0, 7) === key; }); }
+  function sum(list, type) { return round2(list.reduce(function (s, e) { return e.type === type ? s + e.amount : s; }, 0)); }
+  function debtPaid(id) { return round2(entries.reduce(function (s, e) { return e.type === 'debt' && e.debtId === id ? s + e.amount : s; }, 0)); }
+
+  /* ---------- pie chart ---------- */
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  var CX = 100, CY = 100, R_OUT = 92, R_IN = 62;
+  function polar(r, a) { return [CX + r * Math.sin(a), CY - r * Math.cos(a)]; }
+  function arcPath(a0, a1) {
+    var large = a1 - a0 > Math.PI ? 1 : 0;
+    var p0 = polar(R_OUT, a0), p1 = polar(R_OUT, a1), p2 = polar(R_IN, a1), p3 = polar(R_IN, a0);
+    return 'M' + p0 + 'A' + R_OUT + ',' + R_OUT + ' 0 ' + large + ' 1 ' + p1 +
+           'L' + p2 + 'A' + R_IN + ',' + R_IN + ' 0 ' + large + ' 0 ' + p3 + 'Z';
+  }
+  function drawPie(slices, total) {
+    var svg = $('pie');
+    Array.prototype.slice.call(svg.querySelectorAll('path,circle')).forEach(function (n) { n.remove(); });
+    var shown = slices.filter(function (s) { return s.value > 0; });
+    if (!shown.length || total <= 0) {
+      var ring = document.createElementNS(SVGNS, 'circle');
+      ring.setAttribute('cx', CX); ring.setAttribute('cy', CY); ring.setAttribute('r', (R_OUT + R_IN) / 2);
+      ring.setAttribute('fill', 'none'); ring.setAttribute('stroke', LEFT_COLOR); ring.setAttribute('stroke-width', R_OUT - R_IN);
+      svg.appendChild(ring);
+      return;
+    }
+    var a = 0;
+    shown.forEach(function (s) {
+      var span = s.value / total * Math.PI * 2;
+      var parts = span >= Math.PI * 2 - 1e-6 ? [[0, Math.PI], [Math.PI, Math.PI * 2]] : [[a, a + span]];
+      parts.forEach(function (p) {
+        var path = document.createElementNS(SVGNS, 'path');
+        path.setAttribute('d', arcPath(p[0], p[1]));
+        path.setAttribute('fill', s.color);
+        path.setAttribute('class', 'b-slice');
+        path.setAttribute('data-key', s.key);
+        path.setAttribute('tabindex', '0');
+        path.setAttribute('role', 'img');
+        path.setAttribute('aria-label', s.name + ': ' + money(s.value) + ', ' + pct(s.value, total) + '%');
+        path.addEventListener('mouseenter', function (ev) { showTip(s, total, ev); });
+        path.addEventListener('mousemove', function (ev) { moveTip(ev); });
+        path.addEventListener('mouseleave', hideTip);
+        path.addEventListener('focus', function () { showTip(s, total); });
+        path.addEventListener('blur', hideTip);
+        svg.appendChild(path);
+      });
+      a += span;
+    });
+  }
+  var tip = $('pie-tip');
+  function showTip(s, total, ev) {
+    tip.textContent = '';
+    var t = el('strong', null, s.name); var sw = el('i'); sw.style.background = s.color; t.prepend(sw);
+    tip.append(t, el('span', null, money(s.value) + ' · ' + pct(s.value, total) + '%'));
+    tip.hidden = false; highlight(s.key);
+    if (ev) moveTip(ev); else { tip.style.left = '50%'; tip.style.top = '8px'; }
+  }
+  function moveTip(ev) {
+    var box = $('pie').parentNode.getBoundingClientRect();
+    var x = ev.clientX - box.left, y = ev.clientY - box.top;
+    tip.style.left = Math.min(Math.max(x, 70), box.width - 70) + 'px';
+    tip.style.top = Math.max(y - 64, 0) + 'px';
+  }
+  function hideTip() { tip.hidden = true; highlight(null); }
+  function highlight(key) {
+    Array.prototype.forEach.call(document.querySelectorAll('.b-slice'), function (p) {
+      p.classList.toggle('is-dim', key != null && p.getAttribute('data-key') !== key);
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#legend tr'), function (r) {
+      r.classList.toggle('is-dim', key != null && r.getAttribute('data-key') !== key);
+    });
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var list = monthEntries();
+    var income = sum(list, 'income'), exp = sum(list, 'expense'), debt = sum(list, 'debt'), saved = sum(list, 'saving');
+    var out = round2(exp + debt + saved), left = round2(income - out);
+    var isCurrent = ym(view) === ym(today);
+
+    $('month-label').textContent = view.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    $('month-next').disabled = isCurrent;
+
+    /* pie slices */
+    var slices = [
+      { key: 'expense', name: 'Expenses', value: exp, color: TYPES.expense.color },
+      { key: 'debt', name: 'Debt payments', value: debt, color: TYPES.debt.color },
+      { key: 'saving', name: 'Savings', value: saved, color: TYPES.saving.color }
+    ];
+    var total;
+    if (income > 0 && left >= 0) { slices.push({ key: 'left', name: 'Left to spend', value: left, color: LEFT_COLOR }); total = income; }
+    else total = out;
+    drawPie(slices, total);
+
+    if (income > 0 && left >= 0) { $('pie-center-label').textContent = 'Left'; $('pie-center-value').textContent = money(left); }
+    else if (income > 0) { $('pie-center-label').textContent = 'Over by'; $('pie-center-value').textContent = money(-left); }
+    else if (out > 0) { $('pie-center-label').textContent = 'Spent'; $('pie-center-value').textContent = money(out); }
+    else { $('pie-center-label').textContent = 'No entries'; $('pie-center-value').textContent = money(0); }
+    $('pie').parentNode.classList.toggle('is-over', income > 0 && left < 0);
+
+    /* legend table (also the accessible data view) */
+    var lg = $('legend'); lg.textContent = '';
+    slices.forEach(function (s) {
+      var tr = el('tr'); tr.setAttribute('data-key', s.key);
+      var name = el('td', 'b-lg-name'); var sw = el('i', 'b-sw'); sw.style.background = s.color; name.append(sw, document.createTextNode(s.name));
+      tr.append(name, el('td', 'b-lg-val', money(s.value)), el('td', 'b-lg-pct', (total > 0 ? pct(s.value, total) : 0) + '%'));
+      tr.addEventListener('mouseenter', function () { highlight(s.key); });
+      tr.addEventListener('mouseleave', function () { highlight(null); });
+      lg.appendChild(tr);
+    });
+
+    /* score */
+    var limit = +limits[ym(view)] || 0;
+    var level = 'none', icon = 'i', title, text;
+    if (income === 0 && out === 0) { title = 'Add your allowance to start'; text = 'Your money health score appears once you add money coming in this month.'; }
+    else if (income === 0) { level = 'warning'; icon = '!'; title = 'No money in yet'; text = 'You have spending this month but no allowance or income recorded. Add it to see your score.'; }
+    else if (left < 0) { level = 'critical'; icon = '!'; title = 'Overspending'; text = 'You used ' + money(-left) + ' more than came in. Try to cut back on expenses.'; }
+    else {
+      var rate = saved / income;
+      if (limit > 0 && exp > limit) { level = 'warning'; icon = '!'; title = 'Over your budget'; text = 'Expenses are ' + money(round2(exp - limit)) + ' over your ' + money(limit) + ' limit, but you are saving ' + pct(saved, income) + '%.'; }
+      else if (rate >= 0.2) { level = 'good'; icon = '✓'; title = 'Excellent'; text = 'You are saving ' + pct(saved, income) + '% of your money. Keep it up!'; }
+      else if (rate >= 0.1) { level = 'good'; icon = '✓'; title = 'On track'; text = 'You are saving ' + pct(saved, income) + '%. Aim for 20% to build a strong cushion.'; }
+      else { level = 'warning'; icon = '!'; title = 'Watch out'; text = 'Only ' + pct(saved, income) + '% saved so far. Try to save at least 10 to 20% of what comes in.'; }
+    }
+    $('score').setAttribute('data-level', level);
+    $('score-icon').textContent = icon; $('score-title').textContent = title; $('score-text').textContent = text;
+
+    /* stat tiles */
+    var todayExp = sum(entries.filter(function (e) { return e.date === ymd(today); }), 'expense');
+    var stats = [
+      ['Money in', income, 'income'], ['Expenses', exp, 'expense'], ['Debt paid', debt, 'debt'], ['Saved', saved, 'saving']
+    ];
+    if (isCurrent) stats.push(['Spent today', todayExp, 'expense']);
+    var st = $('stats'); st.textContent = '';
+    stats.forEach(function (s) {
+      var d = el('div', 'b-stat'); var lab = el('span', 'b-stat-label'); var sw = el('i', 'b-sw'); sw.style.background = TYPES[s[2]].color;
+      lab.append(sw, document.createTextNode(s[0]));
+      d.append(lab, el('strong', null, money(s[1]))); st.appendChild(d);
+    });
+
+    /* budget meter */
+    $('f-limit').value = limit || '';
+    $('limit-meter').hidden = !limit;
+    if (limit) {
+      var used = pct(exp, limit);
+      $('limit-used').textContent = money(exp) + ' spent';
+      $('limit-left').textContent = exp > limit ? money(round2(exp - limit)) + ' over' : money(round2(limit - exp)) + ' left';
+      $('limit-fill').style.width = Math.min(used, 100) + '%';
+      $('limit-meter').classList.toggle('is-over', exp > limit);
+      document.querySelector('.b-meter').setAttribute('aria-valuenow', Math.min(used, 100));
+      $('limit-hint').textContent = used + '% of your ' + money(limit) + ' budget used.';
+    } else $('limit-hint').textContent = 'Set how much you want to spend this month on expenses.';
+
+    renderDebts();
+    renderDebtSelect();
+
+    /* savings */
+    $('save-month').textContent = money(saved);
+    $('save-all').textContent = money(sum(entries, 'saving'));
+
+    renderList(list);
+  }
+
+  function renderDebts() {
+    var ul = $('debts'); ul.textContent = '';
+    $('debts-empty').hidden = debts.length > 0;
+    debts.forEach(function (d) {
+      var paid = debtPaid(d.id), remaining = round2(Math.max(d.total - paid, 0)), p = Math.min(pct(paid, d.total), 100);
+      var li = el('li', 'b-debt' + (remaining === 0 ? ' is-paid' : ''));
+      var top = el('div', 'b-debt-top');
+      top.append(el('strong', null, d.name), el('span', null, remaining === 0 ? 'Paid off' : money(remaining) + ' left'));
+      var bar = el('div', 'b-meter'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', d.name + ' paid');
+      bar.setAttribute('aria-valuemin', '0'); bar.setAttribute('aria-valuemax', '100'); bar.setAttribute('aria-valuenow', p);
+      var fill = el('span'); fill.style.width = p + '%'; bar.appendChild(fill);
+      var foot = el('div', 'b-debt-foot');
+      foot.appendChild(el('span', null, money(paid) + ' of ' + money(d.total) + ' paid (' + p + '%)'));
+      var acts = el('span', 'b-debt-acts');
+      if (remaining > 0) {
+        var pay = el('button', 'b-link', 'Add payment'); pay.type = 'button';
+        pay.addEventListener('click', function () { setType('debt'); $('f-debt').value = d.id; $('f-amount').focus(); $('entry-form').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+        acts.appendChild(pay);
+      }
+      var del = el('button', 'b-x', '×'); del.type = 'button'; del.title = 'Remove'; del.setAttribute('aria-label', 'Remove ' + d.name);
+      del.addEventListener('click', function () {
+        if (!confirm('Remove "' + d.name + '" from your debts and loans? Payments you recorded stay in your entries.')) return;
+        debts = debts.filter(function (x) { return x.id !== d.id; }); save(K.debts, debts); render();
+      });
+      acts.appendChild(del); foot.appendChild(acts);
+      li.append(top, bar, foot); ul.appendChild(li);
+    });
+  }
+  function renderDebtSelect() {
+    var sel = $('f-debt'), cur = sel.value; sel.textContent = '';
+    var open = debts.filter(function (d) { return debtPaid(d.id) < d.total; });
+    if (!open.length) { var o = el('option', null, 'Add a debt or loan first'); o.value = ''; sel.appendChild(o); }
+    open.forEach(function (d) { var o = el('option', null, d.name); o.value = d.id; sel.appendChild(o); });
+    if (cur && open.some(function (d) { return d.id === cur; })) sel.value = cur;
+  }
+
+  function renderList(list) {
+    var box = $('days'); box.textContent = '';
+    var shown = list.filter(function (e) { return listFilter === 'all' || e.type === listFilter; })
+      .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.created || 0) - (a.created || 0); });
+    $('list-empty').hidden = shown.length > 0;
+    $('list-empty').textContent = list.length ? 'Nothing to show for this filter.' : 'No entries this month yet. Add your allowance and first expense above.';
+    var groups = {};
+    shown.forEach(function (e) { (groups[e.date] = groups[e.date] || []).push(e); });
+    Object.keys(groups).forEach(function (date) {
+      var items = groups[date];
+      var sec = el('div', 'b-day');
+      var head = el('div', 'b-day-head');
+      var label = date === ymd(today) ? 'Today' : parseYmd(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+      var dayExp = sum(items, 'expense');
+      head.append(el('strong', null, label), el('span', null, dayExp ? money(dayExp) + ' spent' : ''));
+      var ul = el('ul', 'b-entries');
+      items.forEach(function (e) {
+        var li = el('li', 'b-entry');
+        var sw = el('i', 'b-sw'); sw.style.background = TYPES[e.type].color;
+        var txt = el('div', 'b-entry-text');
+        txt.append(el('strong', null, e.category), el('span', null, TYPES[e.type].label + (e.note ? ' · ' + e.note : '')));
+        var amt = el('span', 'b-entry-amt' + (e.type === 'income' ? ' is-in' : ''), (e.type === 'income' ? '+' : '−') + money(e.amount));
+        var del = el('button', 'b-x', '×'); del.type = 'button'; del.title = 'Delete'; del.setAttribute('aria-label', 'Delete ' + e.category + ' ' + money(e.amount));
+        del.addEventListener('click', function () { entries = entries.filter(function (x) { return x.id !== e.id; }); save(K.entries, entries); render(); });
+        li.append(sw, txt, amt, del); ul.appendChild(li);
+      });
+      sec.append(head, ul); box.appendChild(sec);
+    });
+  }
+
+  /* ---------- entry form ---------- */
+  function setType(type) {
+    entryType = type;
+    Array.prototype.forEach.call(document.querySelectorAll('#type-chips button'), function (b) { b.setAttribute('aria-checked', b.getAttribute('data-type') === type); });
+    var isDebt = type === 'debt';
+    $('f-debt-wrap').hidden = !isDebt; $('f-cat-wrap').hidden = isDebt;
+    if (!isDebt) {
+      var sel = $('f-cat'); sel.textContent = '';
+      CATS[type].forEach(function (c) { var o = el('option', null, c); o.value = c; sel.appendChild(o); });
+    }
+    $('form-msg').textContent = '';
+  }
+  document.querySelectorAll('#type-chips button').forEach(function (b) { b.addEventListener('click', function () { setType(b.getAttribute('data-type')); }); });
+  document.querySelectorAll('#filter-chips button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      listFilter = b.getAttribute('data-filter');
+      document.querySelectorAll('#filter-chips button').forEach(function (x) { x.setAttribute('aria-checked', x === b); });
+      renderList(monthEntries());
+    });
+  });
+
+  function defaultDate() {
+    if (ym(view) === ym(today)) return ymd(today);
+    return ymd(view);
+  }
+  $('entry-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var amount = round2(parseFloat($('f-amount').value));
+    var date = $('f-date').value;
+    if (!(amount > 0) || !date) return;
+    var entry = { id: uid(), created: Date.now(), date: date, type: entryType, amount: amount, note: $('f-note').value.trim() };
+    if (entryType === 'debt') {
+      var d = debts.filter(function (x) { return x.id === $('f-debt').value; })[0];
+      if (!d) { $('form-msg').textContent = 'Add a debt or loan first in the Debts & loans box.'; return; }
+      entry.debtId = d.id; entry.category = d.name;
+    } else entry.category = $('f-cat').value;
+    entries.push(entry); save(K.entries, entries);
+    if (date.slice(0, 7) !== ym(view)) { var dd = parseYmd(date); view = new Date(dd.getFullYear(), dd.getMonth(), 1); }
+    $('f-amount').value = ''; $('f-note').value = '';
+    $('form-msg').textContent = TYPES[entryType].label + ' of ' + money(amount) + ' added.';
+    render(); $('f-amount').focus();
+  });
+
+  $('limit-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var v = round2(parseFloat($('f-limit').value));
+    if (v > 0) limits[ym(view)] = v; else delete limits[ym(view)];
+    save(K.limits, limits); render();
+  });
+
+  $('debt-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var name = $('d-name').value.trim(), total = round2(parseFloat($('d-total').value));
+    if (!name || !(total > 0)) return;
+    debts.push({ id: uid(), name: name, total: total }); save(K.debts, debts);
+    $('d-name').value = ''; $('d-total').value = ''; render();
+  });
+
+  $('month-prev').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); $('f-date').value = defaultDate(); render(); });
+  $('month-next').addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); $('f-date').value = defaultDate(); render(); });
+
+  var cur = $('currency'); cur.value = currency;
+  if (cur.value !== currency) { cur.value = 'PHP'; currency = 'PHP'; }
+  cur.addEventListener('change', function () { currency = cur.value; save(K.currency, currency); render(); });
+
+  setType('expense');
+  $('f-date').value = defaultDate();
+  render();
+})();
