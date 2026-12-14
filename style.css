@@ -136,3 +136,16 @@ html { scroll-behavior: smooth; }
   .hero h1 { font-size: clamp(40px, 12vw, 56px); }
   .btn { padding: 13px 20px; }
 }
+
+/* Reflection: no highlighter; bigger, deep vivid green with a slow shine */
+.h-script::after { display: none; }
+.h-script {
+  font-size: 1.72em; padding: 0 .14em .04em .02em;
+  background: linear-gradient(100deg, #0F5A1E 0%, #1E7A26 30%, #4FAE2A 48%, #1E7A26 66%, #0F5A1E 100%);
+  background-size: 250% 100%; background-position: 100% 0;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(255, 255, 255, 0.9)) drop-shadow(0 8px 18px rgba(30, 110, 40, 0.28));
+  animation: reflShine 6s ease-in-out infinite;
+}
+@keyframes reflShine { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0% 0; } }
+@media (prefers-reduced-motion: reduce) { .h-script { animation: none; } }
