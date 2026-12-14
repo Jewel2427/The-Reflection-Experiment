@@ -194,36 +194,20 @@ html { scroll-behavior: smooth; }
 .inquiry .kicker { font-family: "Cormorant Garamond", Georgia, serif; font-size: 15px; letter-spacing: .3em; }
 .inquiry-head p:last-child { font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 21px; }
 
-.scroll { position: relative; max-width: 780px; margin: 0 auto; filter: drop-shadow(0 26px 40px rgba(60, 40, 15, 0.22)); }
-.scroll-paper {
-  position: relative; margin: 0 26px; padding: 46px 40px;
-  background:
-    radial-gradient(ellipse at 20% 15%, rgba(255, 250, 232, 0.9), transparent 55%),
-    radial-gradient(ellipse at 80% 85%, rgba(214, 180, 120, 0.35), transparent 60%),
-    linear-gradient(90deg, #D9BE8A 0%, #EEDDB4 7%, #F6EBCD 30%, #F8EED3 50%, #F4E7C7 70%, #EAD6A8 93%, #D6B983 100%);
-  box-shadow: inset 0 18px 22px -14px rgba(90, 60, 25, 0.45), inset 0 -18px 22px -14px rgba(90, 60, 25, 0.45);
+/* ===== Lead Inquiry on a frosted glass tile ===== */
+.inquiry { position: relative; isolation: isolate; overflow: hidden; background: none; }
+.inquiry::before { /* leafy photo behind the glass */
+  content: ""; position: absolute; inset: 0; z-index: -2;
+  background: url("assets/img/hero.webp") center / cover no-repeat;
+  transform: scaleY(-1);
 }
-.scroll-paper::before { /* faint aged speckle */
-  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .35;
-  background-image: radial-gradient(rgba(140, 100, 50, 0.25) 1px, transparent 1.4px);
-  background-size: 23px 19px;
+.inquiry::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, rgba(244, 249, 236, 0.85) 0%, rgba(244, 249, 236, 0.35) 35%, rgba(244, 249, 236, 0.35) 80%, rgba(244, 249, 236, 0.7) 100%); }
+.frost {
+  max-width: 780px; margin: 0 auto; padding: 22px; border-radius: 28px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.22));
+  -webkit-backdrop-filter: blur(18px) saturate(140%); backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow: 0 24px 60px rgba(20, 56, 28, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
-.scroll-paper iframe { position: relative; display: block; min-height: 700px; border-radius: 6px !important; box-shadow: 0 0 0 1px rgba(120, 85, 40, 0.18); }
-.scroll-rod {
-  position: relative; z-index: 1; height: 34px; border-radius: 17px;
-  background: linear-gradient(180deg, #4E3218 0%, #8A5E31 18%, #D6A867 42%, #F2D49A 52%, #B9864A 70%, #6B4523 88%, #3F2812 100%);
-  box-shadow: 0 4px 8px rgba(50, 30, 10, 0.35);
-}
-.scroll-rod::before, .scroll-rod::after { /* end knobs */
-  content: ""; position: absolute; top: -7px; width: 30px; height: 48px; border-radius: 12px;
-  background: linear-gradient(180deg, #3A2410 0%, #7A512A 25%, #C2924F 48%, #E8C78A 55%, #8F6233 75%, #3A2410 100%);
-  box-shadow: 0 4px 8px rgba(50, 30, 10, 0.4);
-}
-.scroll-rod::before { left: -14px; }
-.scroll-rod::after { right: -14px; }
-@media (max-width: 600px) {
-  .scroll-paper { margin: 0 14px; padding: 26px 10px; }
-  .scroll-rod { height: 26px; }
-  .scroll-rod::before, .scroll-rod::after { width: 20px; height: 38px; top: -6px; }
-  .scroll-rod::before { left: -6px; } .scroll-rod::after { right: -6px; }
-}
+.frost-inner iframe { display: block; min-height: 700px; border-radius: 16px !important; }
+@media (max-width: 600px) { .frost { padding: 8px; border-radius: 20px; } }
