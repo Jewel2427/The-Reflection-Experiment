@@ -94,3 +94,45 @@ html { scroll-behavior: smooth; }
 }
 @media (max-width: 600px) { .inquiry { padding: 64px 14px 70px; } .form-card { padding: 6px; border-radius: 16px; } }
 .form-card iframe { display: block; min-height: 700px; }
+
+/* ===== Hero v2: left-aligned headline, script "Reflection" highlighted ===== */
+.hero { place-items: center start; text-align: left; padding: 110px 6vw 80px; }
+.hero::before {
+  background:
+    linear-gradient(90deg, rgba(248, 252, 241, 0.93) 0%, rgba(248, 252, 241, 0.82) 38%, rgba(248, 252, 241, 0.25) 62%, rgba(248, 252, 241, 0) 78%);
+}
+.hero-copy { max-width: 640px; }
+.hero h1 { font-family: "Plus Jakarta Sans", var(--sans); font-weight: 800; line-height: 1; letter-spacing: -.03em; color: #1B4D1F; font-size: clamp(46px, 6.4vw, 84px); }
+.h-line { display: block; }
+.h-script {
+  position: relative; display: inline-block; z-index: 0;
+  font-family: "Yellowtail", cursive; font-weight: 400; letter-spacing: 0;
+  font-size: 1.55em; line-height: 1.05; padding: 0 .12em 0 .02em; margin: .02em 0 .04em -.04em;
+  color: #2F8A2F;
+  background: linear-gradient(95deg, #1F6B25 0%, #2F8A2F 40%, #6DB52E 85%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+/* highlighter swash behind "Reflection" */
+.h-script::after {
+  content: ""; position: absolute; z-index: -1; left: .02em; right: -.06em; bottom: .14em; height: .3em;
+  border-radius: 999px; transform: rotate(-2deg);
+  background: linear-gradient(90deg, rgba(190, 228, 92, 0.75), rgba(190, 228, 92, 0.35));
+}
+.hero-lead { margin: 22px 0 0; max-width: 460px; font-size: clamp(16px, 1.4vw, 19px); color: #33493A; }
+.hero-actions { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 32px; }
+.btn {
+  display: inline-flex; align-items: center; gap: 10px; padding: 14px 26px; border-radius: 10px;
+  font-weight: 600; font-size: 15px; text-decoration: none; transition: transform .2s, box-shadow .2s, background .2s;
+}
+.btn span { font-size: 1.15em; line-height: 1; }
+.btn-solid { color: #fff; background: #2E6B2C; box-shadow: 0 10px 24px rgba(31, 90, 35, 0.28); }
+.btn-solid:hover { background: #245A23; transform: translateY(-2px); }
+.btn-outline { color: #1B4D1F; background: rgba(255, 255, 255, 0.7); border: 1.5px solid #2E6B2C; }
+.btn-outline:hover { background: #fff; transform: translateY(-2px); }
+
+@media (max-width: 760px) {
+  .hero { padding: 100px 22px 64px; place-items: center; }
+  .hero::before { background: linear-gradient(180deg, rgba(248, 252, 241, 0.6) 0%, rgba(248, 252, 241, 0.88) 35%, rgba(248, 252, 241, 0.88) 75%, rgba(248, 252, 241, 0.6) 100%); }
+  .hero h1 { font-size: clamp(40px, 12vw, 56px); }
+  .btn { padding: 13px 20px; }
+}
