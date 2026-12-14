@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>The Tree | The Reflection Experiment</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#1F5A23">
+  <link rel="icon" type="image/png" href="assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=28">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="The Reflection Experiment, home">
+      <img src="assets/img/logo-white.webp" alt="" width="40" height="40">
+      <span class="brand-name">The Reflection<br>Experiment</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a class="nav-link" href="index.html">Home</a>
+      <a class="nav-link" href="goals.html">Goals</a>
+      <a class="nav-link" href="budget.html">Budget</a>
+      <a class="nav-link" href="index.html#inquiry">Inquiry</a>
+    </nav>
+    <div class="menu">
+      <button class="menu-btn" type="button" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="menu-panel">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="menu-panel" id="menu-panel" aria-label="Menu" hidden>
+        <a href="index.html">Home</a>
+        <a href="goals.html">Goals</a>
+        <a href="budget.html">Budget</a>
+        <a href="index.html#inquiry">Inquiry</a>
+        <a class="menu-cta" href="index.html#inquiry">Send an Inquiry <span aria-hidden="true">&rarr;</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="goals-page tree-page">
+    <img class="goals-bg" src="assets/img/hero.webp" alt="" width="1672" height="941">
+
+    <div class="goals-wrap tree-wrap">
+      <div class="goals-head">
+        <p class="goals-date">Private</p>
+        <h1>The <span class="h-script">Tree</span></h1>
+        <p class="goals-lead">Everyone who has reached out through the inquiry form. Each name is a leaf.</p>
+      </div>
+
+      <!-- Locked -->
+      <section class="frost tree-gate" id="tree-gate" aria-labelledby="gate-title">
+        <img src="assets/img/logo.png" alt="" width="56" height="56">
+        <h2 id="gate-title">This page is private</h2>
+        <p>Enter your passcode to see the names.</p>
+        <form id="gate-form" autocomplete="off">
+          <label class="sr-only" for="gate-pass">Passcode</label>
+          <input id="gate-pass" type="password" autocomplete="current-password" placeholder="Passcode" required>
+          <label class="tree-remember"><input id="gate-remember" type="checkbox" checked> Remember on this device (turns on the notification bell)</label>
+          <button class="b-btn" type="submit">Unlock</button>
+          <p class="tree-msg" id="gate-msg" role="alert"></p>
+        </form>
+      </section>
+
+      <!-- Unlocked -->
+      <section class="frost tree-card" id="tree-card" aria-labelledby="tree-count" hidden>
+        <div class="tree-top">
+          <div>
+            <strong class="tree-count" id="tree-count">0 leaves</strong>
+            <span class="tree-updated" id="tree-updated"></span>
+          </div>
+          <div class="tree-actions">
+            <button type="button" class="b-link" id="tree-refresh">Refresh</button>
+            <button type="button" class="b-link" id="tree-lock">Lock</button>
+          </div>
+        </div>
+        <label class="sr-only" for="tree-search">Search names</label>
+        <input class="tree-search" id="tree-search" type="search" placeholder="Search a name...">
+        <ol class="tree-list" id="tree-list"></ol>
+        <p class="goals-empty" id="tree-empty" hidden>No leaves yet. They will sprout here when someone sends the form.</p>
+      </section>
+    </div>
+  </main>
+
+  <script src="script.js?v=1"></script>
+  <script src="notify.js?v=2"></script>
+  <script src="tree.js?v=2"></script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Netlify hosts the site and runs the private Tree function (netlify/functions).
+[build]
+  publish = "."
+  functions = "netlify/functions"
+
+[[headers]]
+  for = "/tree.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
