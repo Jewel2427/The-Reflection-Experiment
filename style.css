@@ -178,3 +178,13 @@ html { scroll-behavior: smooth; }
   .hero { padding: 100px 20px 64px; }
   .hero::before { background: radial-gradient(ellipse 95% 60% at 50% 50%, rgba(248, 252, 241, 0.92), rgba(248, 252, 241, 0.65) 60%, rgba(248, 252, 241, 0.25) 95%); }
 }
+
+/* "Experiment" as a subtitle under Reflection */
+.h-sub {
+  display: flex; align-items: center; justify-content: center; gap: .8em;
+  margin-top: .35em; font-size: .3em; font-weight: 600; line-height: 1;
+  letter-spacing: .32em; text-transform: uppercase; color: #2E5A32;
+  padding-left: .32em; /* balances trailing letter-spacing */
+}
+.h-sub::before, .h-sub::after { content: ""; width: 2.6em; height: 1px; background: currentColor; opacity: .45; }
+@media (max-width: 760px) { .h-sub { font-size: .34em; letter-spacing: .26em; } .h-sub::before, .h-sub::after { width: 1.6em; } }
