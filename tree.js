@@ -1,17 +1,16 @@
-/* The Tree page: passcode gate + list of names (Last, First) from /api/leaves. */
+/* The Tree page: everyone who sent the inquiry form, listed as Last name, First name.
+   Loads after notify.js, which fetches the names and fires tree:leaves / tree:error. */
 (function () {
   'use strict';
   var T = window.TreeNotify;
   var $ = function (id) { return document.getElementById(id); };
-  var gate = $('tree-gate'), card = $('tree-card'), msg = $('gate-msg');
-  var leaves = [], firstLoad = true;
+  var leaves = [], loaded = false;
 
   var MESSAGES = {
-    wrong_passcode: 'That passcode is not right. Please try again.',
-    not_configured: 'The Tree is not connected yet. Add your form account keys in Netlify (see README).',
-    not_deployed: 'The Tree only works on the live Netlify site, not in this local preview.',
+    not_configured: 'The Tree is not connected to the form yet. Add the form account keys in Netlify (see README).',
+    not_deployed: 'The Tree fills in on the live Netlify site. In a local preview, add ?demo to the address to see sample names.',
     offline: 'Could not reach the Tree. Check your internet connection.',
-    upstream: 'Your form account did not answer. Check the API key and try again.',
+    upstream: 'The form account did not answer. Please try again in a moment.',
     error: 'Something went wrong. Please try again.'
   };
 
@@ -25,8 +24,8 @@
              (a.first || '').localeCompare(b.first || '', undefined, { sensitivity: 'base' });
     });
     var shown = sorted.filter(function (l) { return !q || fullName(l).toLowerCase().indexOf(q) !== -1; });
-    var ol = $('tree-list'); ol.textContent = '';
     var newest = leaves.length ? leaves.reduce(function (a, b) { return String(a.date) > String(b.date) ? a : b; }).id : null;
+    var ol = $('tree-list'); ol.textContent = '';
     shown.forEach(function (l) {
       var li = el('li', 'tree-leaf' + (l.id === newest ? ' is-newest' : ''));
       li.appendChild(el('span', 'tree-leaf-icon', '🍃'));
@@ -38,52 +37,31 @@
       ol.appendChild(li);
     });
     $('tree-count').textContent = leaves.length + (leaves.length === 1 ? ' leaf' : ' leaves');
-    $('tree-empty').hidden = leaves.length > 0 && shown.length > 0;
+    $('tree-empty').hidden = shown.length > 0;
     $('tree-empty').textContent = leaves.length ? 'No names match your search.' : 'No leaves yet. They will sprout here when someone sends the form.';
   }
 
-  function showData(data) {
+  function onLeaves(data) {
     leaves = data.leaves || [];
+    $('tree-msg').hidden = true;
     $('tree-updated').textContent = 'Updated ' + new Date(data.updated || Date.now()).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
-    gate.hidden = true; card.hidden = false;
     render();
-    if (firstLoad) { firstLoad = false; T.markSeen(leaves.map(function (l) { return l.id; })); }
+    if (!loaded) { loaded = true; T.markSeen(leaves.map(function (l) { return l.id; })); }
   }
-
-  function load(pass) {
-    return T.fetchLeaves(pass).then(showData);
+  function onError(err) {
+    if (loaded) return;
+    var code = err && err.code;
+    $('tree-msg').textContent = MESSAGES[code] || MESSAGES.error;
+    $('tree-msg').hidden = false;
+    $('tree-count').textContent = 'The Tree';
+    $('tree-empty').hidden = true;
   }
+  document.addEventListener('tree:leaves', function (e) { onLeaves(e.detail); });
+  document.addEventListener('tree:error', function (e) { onError(e.detail); });
+  /* in case the first check finished before this script ran */
+  var st = T.state();
+  if (st.data) onLeaves(st.data); else if (st.error) onError(st.error);
 
-  /* updates from the bell's background checks */
-  document.addEventListener('tree:leaves', function (e) { if (!card.hidden) showData(e.detail); });
-
-  $('gate-form').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var pass = $('gate-pass').value;
-    msg.textContent = 'Checking...';
-    T.fetchLeaves(pass).then(function (data) {
-      msg.textContent = '';
-      T.setPass(pass, $('gate-remember').checked);
-      $('gate-pass').value = '';
-      T.start();
-      showData(data);
-    }, function (err) {
-      msg.textContent = MESSAGES[err && err.code] || MESSAGES.error;
-    });
-  });
-
-  $('tree-refresh').addEventListener('click', function () { T.check(); });
-  $('tree-lock').addEventListener('click', function () {
-    T.clearPass(); T.stop(); leaves = []; firstLoad = true;
-    card.hidden = true; gate.hidden = false; $('gate-pass').focus();
-  });
+  $('tree-refresh').addEventListener('click', function () { T.check().catch(function () {}); });
   $('tree-search').addEventListener('input', render);
-
-  var saved = T.getPass();
-  if (saved) {
-    load(saved).catch(function (err) {
-      gate.hidden = false; card.hidden = true;
-      msg.textContent = MESSAGES[err && err.code] || MESSAGES.error;
-    });
-  }
 })();

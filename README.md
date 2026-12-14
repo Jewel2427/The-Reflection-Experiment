@@ -3,8 +3,8 @@
 ## The Tree (private list of inquiry names + "A new leaf has sprouted!" bell)
 
 The Tree page lists everyone who sent the Lead Inquiry form (Last name, First name).
-It is private: names are only shown after entering your passcode, and the bell and
-Tree link only appear on devices where you unlocked it.
+It is public for now: anyone can open the Tree page and see the bell. Search engines
+are asked not to index it. The list refreshes at most once a minute.
 
 Names come from a small server function (`netlify/functions/leaves.mjs`) that keeps
 your form account key secret. It never sends emails or phone numbers to the page.
@@ -24,15 +24,13 @@ your form account key secret. It never sends emails or phone numbers to the page
    | `GHL_API_KEY` | the token from step 1 |
    | `GHL_LOCATION_ID` | the ID from step 2 |
    | `GHL_FORM_ID` | `vMlqHZwP5dFvkRw3yIjQ` |
-   | `TREE_PASSCODE` | a long passcode only you know |
 
-5. Redeploy, open `/tree.html` on your Netlify site, and enter your passcode.
-   Keep "Remember on this device" ticked to get the bell on every page.
+5. Redeploy and open `/tree.html` on your Netlify site.
 
 The bell checks for new names every minute while a page is open.
 
 Never put these values in any file that goes to GitHub. For local testing, copy
 `.env.example` to `.env` (`.env` is ignored by git).
 
-**Preview without a key:** on `http://localhost`, open `tree.html?demo` and use the
-passcode `demo` to see sample names.
+**Preview without a key:** on `http://localhost`, add `?demo` to any page address
+(for example `tree.html?demo`) to see sample names.

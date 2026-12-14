@@ -683,3 +683,5 @@ html { scroll-behavior: smooth; }
 .tree-name strong { font-weight: 600; }
 .tree-date { font-size: 12px; color: #5A6E5D; white-space: nowrap; }
 .tree-leaf.is-newest { border-color: rgba(46, 107, 44, 0.45); box-shadow: 0 0 0 3px rgba(46, 107, 44, 0.12); }
+.tree-msg[hidden] { display: none; }
+.tree-card .tree-msg { padding: 14px 16px; border-radius: 12px; background: rgba(255, 255, 255, 0.75); color: #3F5A43 !important; font-size: 14px; }

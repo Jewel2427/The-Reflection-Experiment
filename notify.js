@@ -1,20 +1,13 @@
-/* Tree notifications (owner only).
-   Nothing shows for visitors: the bell and the Tree link appear only on a device
-   where the owner unlocked the Tree page with their passcode.
-   Names come from /api/leaves (a private Netlify function); the passcode is checked there. */
+/* Tree notifications: a bell in the nav that pops "A new leaf has sprouted!" when a new
+   inquiry form is sent. Names come from /api/leaves (a Netlify function that keeps the
+   form account key private). "Seen" names are remembered per device. */
 (function () {
   'use strict';
-  var PASS_KEY = 'tre-tree-pass', SEEN_KEY = 'tre-tree-seen', POLL_MS = 60000;
+  var SEEN_KEY = 'tre-tree-seen', POLL_MS = 60000;
   var DEMO = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && /[?&]demo\b/.test(location.search);
 
-  function getPass() { return localStorage.getItem(PASS_KEY) || sessionStorage.getItem(PASS_KEY) || ''; }
-  function setPass(p, remember) {
-    localStorage.removeItem(PASS_KEY); sessionStorage.removeItem(PASS_KEY);
-    (remember ? localStorage : sessionStorage).setItem(PASS_KEY, p);
-  }
-  function clearPass() { localStorage.removeItem(PASS_KEY); sessionStorage.removeItem(PASS_KEY); }
   function getSeen() { try { return JSON.parse(localStorage.getItem(SEEN_KEY)) || null; } catch (e) { return null; } }
-  function setSeen(ids) { localStorage.setItem(SEEN_KEY, JSON.stringify(ids)); }
+  function setSeen(ids) { try { localStorage.setItem(SEEN_KEY, JSON.stringify(ids)); } catch (e) { /* blocked */ } }
 
   /* Sample names for local preview only (http://localhost/...?demo) */
   var demoLeaves = [
@@ -25,13 +18,11 @@
     { id: 'd5', first: 'Kristine', last: 'Villanueva', date: '2026-12-14T11:20:00Z' }
   ];
 
-  function fetchLeaves(pass) {
+  function fetchLeaves() {
     if (DEMO) {
-      return new Promise(function (res, rej) {
-        setTimeout(function () { pass === 'demo' ? res({ leaves: demoLeaves.slice().reverse(), updated: new Date().toISOString() }) : rej({ code: 'wrong_passcode' }); }, 300);
-      });
+      return new Promise(function (res) { setTimeout(function () { res({ leaves: demoLeaves.slice().reverse(), updated: new Date().toISOString() }); }, 300); });
     }
-    return fetch('/api/leaves', { headers: { 'x-tree-passcode': pass }, cache: 'no-store' }).then(function (r) {
+    return fetch('/api/leaves').then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
         if (!r.ok) throw { code: body.error || (r.status === 404 ? 'not_deployed' : 'error'), status: r.status };
         return body;
@@ -39,28 +30,13 @@
     }, function () { throw { code: 'offline' }; });
   }
 
-  /* ---------- bell ---------- */
-  var bell, badge, panel, list, toast, timer, unseen = [];
+  var bell, badge, panel, list, toast, unseen = [], allIds = [], last = null, lastErr = null, failed = false;
 
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
-  function addTreeLinks() {
-    var nav = document.querySelector('.nav'), menu = document.getElementById('menu-panel');
-    var onTree = /tree\.html$/.test(location.pathname);
-    if (nav && !nav.querySelector('[href="tree.html"]')) {
-      var a = el('a', 'nav-link' + (onTree ? ' is-active' : ''), 'Tree'); a.href = 'tree.html';
-      var inq = nav.querySelector('[href*="#inquiry"]'); nav.insertBefore(a, inq);
-    }
-    if (menu && !menu.querySelector('[href="tree.html"]')) {
-      var m = el('a', null, 'Tree'); m.href = 'tree.html';
-      var inq2 = menu.querySelector('[href*="#inquiry"]'); menu.insertBefore(m, inq2);
-    }
-  }
-
   function buildBell() {
-    if (bell) return;
     var menuWrap = document.querySelector('.topbar .menu');
-    if (!menuWrap) return;
+    if (!menuWrap || bell) return;
     var wrap = el('div', 'notify');
     bell = el('button', 'notify-btn'); bell.type = 'button';
     bell.setAttribute('aria-label', 'Notifications'); bell.title = 'Notifications';
@@ -72,7 +48,7 @@
     panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'New leaves');
     panel.appendChild(el('strong', 'notify-title', 'Notifications'));
     list = el('ul', 'notify-list'); panel.appendChild(list);
-    var link = el('a', 'notify-link', 'Open the Tree →'); link.href = 'tree.html'; panel.appendChild(link);
+    var link = el('a', 'notify-link', 'Open the Tree →'); link.href = 'tree.html' + (DEMO ? '?demo' : ''); panel.appendChild(link);
 
     toast = el('div', 'notify-toast'); toast.setAttribute('role', 'status'); toast.setAttribute('aria-live', 'polite'); toast.hidden = true;
 
@@ -80,22 +56,23 @@
     menuWrap.insertBefore(wrap, menuWrap.firstChild);
 
     bell.addEventListener('click', function (e) { e.stopPropagation(); togglePanel(panel.hidden); });
-    toast.addEventListener('click', function () { togglePanel(true); });
+    toast.addEventListener('click', function (e) { e.stopPropagation(); togglePanel(true); });
     document.addEventListener('click', function (e) { if (!panel.hidden && !e.target.closest('.notify')) togglePanel(false); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !panel.hidden) { togglePanel(false); bell.focus(); } });
+    renderPanel();
   }
 
   function togglePanel(open) {
     panel.hidden = !open; bell.setAttribute('aria-expanded', open); toast.hidden = true;
-    if (!open && unseen.length) { markSeen(); }
+    if (!open && unseen.length) markSeen();
   }
 
   function renderPanel() {
     list.textContent = '';
-    if (!unseen.length) { list.appendChild(el('li', 'notify-empty', 'No new leaves. You are all caught up.')); }
+    if (!unseen.length) list.appendChild(el('li', 'notify-empty', failed && !last ? 'Notifications will appear here once the Tree is connected.' : 'No new leaves. You are all caught up.'));
     unseen.forEach(function (l) {
       var li = el('li', 'notify-item');
-      li.append(el('span', 'notify-leaf', '🌱'));
+      li.appendChild(el('span', 'notify-leaf', '🌱'));
       var t = el('div');
       t.append(el('strong', null, 'A new leaf has sprouted!'), el('span', null, [l.last, l.first].filter(Boolean).join(', ')));
       li.appendChild(t); list.appendChild(li);
@@ -106,7 +83,6 @@
     bell.classList.toggle('has-new', unseen.length > 0);
   }
 
-  var allIds = [];
   function markSeen(ids) { if (ids) allIds = ids; setSeen(allIds); unseen = []; if (bell) renderPanel(); }
 
   function showToast(n) {
@@ -118,43 +94,34 @@
   }
 
   function check() {
-    var pass = getPass(); if (!pass) return Promise.resolve();
-    return fetchLeaves(pass).then(function (data) {
+    return fetchLeaves().then(function (data) {
+      failed = false; last = data; lastErr = null;
       var leaves = data.leaves || [];
       allIds = leaves.map(function (l) { return l.id; });
       var seen = getSeen();
-      if (!seen) { setSeen(allIds); seen = allIds; } // first time: nothing counts as new
+      if (!seen) { setSeen(allIds); seen = allIds; } // first visit: nothing counts as new
       var before = unseen.length;
       unseen = leaves.filter(function (l) { return seen.indexOf(l.id) === -1; });
-      renderPanel();
-      if (unseen.length > before) showToast(unseen.length - before);
+      if (bell) { renderPanel(); if (unseen.length > before) showToast(unseen.length - before); }
       document.dispatchEvent(new CustomEvent('tree:leaves', { detail: data }));
+      return data;
     }, function (err) {
-      if (err && err.code === 'wrong_passcode') { clearPass(); stop(); }
+      failed = true; lastErr = err; if (bell) renderPanel();
+      document.dispatchEvent(new CustomEvent('tree:error', { detail: err }));
+      throw err;
     });
   }
 
-  function start() {
-    if (!getPass()) return;
-    addTreeLinks(); buildBell();
-    check();
-    clearInterval(timer);
-    timer = setInterval(function () { if (!document.hidden) check(); }, POLL_MS);
-    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
-  }
-  function stop() {
-    clearInterval(timer);
-    var n = document.querySelector('.notify'); if (n) n.remove(); bell = null;
-    document.querySelectorAll('.nav [href="tree.html"], #menu-panel [href="tree.html"]').forEach(function (a) { a.remove(); });
-  }
-
-  /* demo helper: simulate a new submission in local preview */
-  function demoSprout(first, last) {
+  function demoSprout(first, last2) {
     if (!DEMO) return;
-    demoLeaves.push({ id: 'd' + Date.now(), first: first || 'Bea', last: last || 'Mendoza', date: new Date().toISOString() });
+    demoLeaves.push({ id: 'd' + Date.now(), first: first || 'Bea', last: last2 || 'Mendoza', date: new Date().toISOString() });
     return check();
   }
 
-  window.TreeNotify = { getPass: getPass, setPass: setPass, clearPass: clearPass, fetchLeaves: fetchLeaves, start: start, stop: stop, check: check, markSeen: function (ids) { markSeen(ids); }, demoSprout: demoSprout, isDemo: DEMO };
-  start();
+  window.TreeNotify = { state: function () { return { data: last, error: lastErr }; }, check: check, markSeen: markSeen, demoSprout: demoSprout, isDemo: DEMO };
+
+  buildBell();
+  check().catch(function () {});
+  setInterval(function () { if (!document.hidden) check().catch(function () {}); }, POLL_MS);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check().catch(function () {}); });
 })();

@@ -5,22 +5,21 @@
 //   GHL_API_KEY      Private Integration token from LeadConnector / GoHighLevel (scope: forms.readonly)
 //   GHL_LOCATION_ID  Your sub-account (location) ID
 //   GHL_FORM_ID      The Lead Inquiry form ID
-//   TREE_PASSCODE    The passcode you type to unlock the Tree page
-import { createHash, timingSafeEqual } from 'node:crypto';
+// The Tree is public for now: no passcode. Results are cached for 60 seconds so visitors
+// cannot flood your LeadConnector account with requests.
 
 const API = 'https://services.leadconnectorhq.com/forms/submissions';
 const MAX_PAGES = 20; // up to 2,000 submissions
 
-const json = (status, body) => new Response(JSON.stringify(body), {
+const json = (status, body, cache) => new Response(JSON.stringify(body), {
   status,
-  headers: { 'content-type': 'application/json', 'cache-control': 'no-store', 'x-robots-tag': 'noindex' },
+  headers: {
+    'content-type': 'application/json',
+    'cache-control': cache ? 'public, max-age=30' : 'no-store',
+    ...(cache ? { 'netlify-cdn-cache-control': 'public, s-maxage=60, stale-while-revalidate=60' } : {}),
+    'x-robots-tag': 'noindex',
+  },
 });
-
-function sameSecret(given, expected) {
-  const a = createHash('sha256').update(String(given)).digest();
-  const b = createHash('sha256').update(String(expected)).digest();
-  return timingSafeEqual(a, b);
-}
 
 const clean = (v) => (typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, 60) : '');
 
@@ -40,11 +39,8 @@ export default async (req) => {
   if (req.method !== 'GET') return json(405, { error: 'Method not allowed' });
 
   const env = (k) => (globalThis.Netlify?.env?.get?.(k) ?? process.env[k] ?? '').trim();
-  const KEY = env('GHL_API_KEY'), LOC = env('GHL_LOCATION_ID'), FORM = env('GHL_FORM_ID'), PASS = env('TREE_PASSCODE');
-  if (!KEY || !LOC || !FORM || !PASS) return json(503, { error: 'not_configured' });
-
-  const given = req.headers.get('x-tree-passcode') || '';
-  if (!given || !sameSecret(given, PASS)) return json(401, { error: 'wrong_passcode' });
+  const KEY = env('GHL_API_KEY'), LOC = env('GHL_LOCATION_ID'), FORM = env('GHL_FORM_ID');
+  if (!KEY || !LOC || !FORM) return json(503, { error: 'not_configured' });
 
   const leaves = [];
   try {
@@ -62,7 +58,7 @@ export default async (req) => {
   }
 
   leaves.sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  return json(200, { leaves, updated: new Date().toISOString() });
+  return json(200, { leaves, updated: new Date().toISOString() }, true);
 };
 
 export const config = { path: '/api/leaves' };
