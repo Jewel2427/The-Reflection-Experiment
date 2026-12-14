@@ -321,3 +321,25 @@ html { scroll-behavior: smooth; }
   .topbar { top: 12px; left: 12px; right: 12px; height: 62px; padding: 0 12px; border-radius: 18px; }
   .brand img { width: 36px; height: 36px; }
 }
+
+/* Dark shade along the top of the hero, behind the frosted nav */
+.hero::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 170px; z-index: -1; pointer-events: none;
+  background: linear-gradient(180deg, rgba(8, 28, 12, 0.85) 0%, rgba(8, 28, 12, 0.55) 45%, rgba(8, 28, 12, 0.2) 75%, rgba(8, 28, 12, 0) 100%);
+}
+/* More transparent frost tile, white text on the shade */
+.topbar {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08));
+  -webkit-backdrop-filter: blur(10px) saturate(140%); backdrop-filter: blur(10px) saturate(140%);
+  border-color: rgba(255, 255, 255, 0.35);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.brand { border-right-color: rgba(255, 255, 255, 0.3); }
+.brand .brand-name, .brand span { color: #fff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.3); }
+.brand img { filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.3)); }
+.nav-link { color: rgba(255, 255, 255, 0.92); }
+.nav-link:hover { background: rgba(255, 255, 255, 0.15); }
+.nav-link.is-active { background: rgba(255, 255, 255, 0.92); color: #173B1C; box-shadow: none; }
+.nav-cta { color: #fff; border-color: rgba(255, 255, 255, 0.8); background: rgba(255, 255, 255, 0.08); }
+.nav-cta:hover { background: #fff; color: #1E5A24; }
+@media (max-width: 760px) { .hero::after { height: 130px; } }
