@@ -298,3 +298,26 @@ html { scroll-behavior: smooth; }
   .brand img { width: 40px; height: 40px; }
   .brand::before { left: -18px; width: 80px; height: 80px; }
 }
+
+/* ===== Nav as a floating frosted glass tile ===== */
+.topbar {
+  top: 18px; left: 4vw; right: 4vw; height: 74px; padding: 0 22px 0 18px; align-items: center;
+  border-radius: 22px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.28));
+  -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 14px 40px rgba(20, 56, 28, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+.brand::before { display: none; }
+.brand img { width: 44px; height: 44px; filter: drop-shadow(0 2px 4px rgba(20, 56, 28, 0.2)); }
+.brand { border-right-color: rgba(27, 67, 32, 0.2); }
+.brand .brand-name, .brand span { color: #173B1C; text-shadow: none; }
+.nav-link { color: #1E4424; text-shadow: none; }
+.nav-link:hover { background: rgba(255, 255, 255, 0.55); }
+.nav-link.is-active { background: #2E6B2C; color: #fff; box-shadow: 0 4px 12px rgba(31, 90, 35, 0.25); }
+.nav-cta { color: #1E5A24; border-color: #2E6B2C; background: rgba(255, 255, 255, 0.5); }
+.nav-cta:hover { background: #2E6B2C; color: #fff; }
+@media (max-width: 760px) {
+  .topbar { top: 12px; left: 12px; right: 12px; height: 62px; padding: 0 12px; border-radius: 18px; }
+  .brand img { width: 36px; height: 36px; }
+}
