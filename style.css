@@ -353,3 +353,31 @@ html { scroll-behavior: smooth; }
 .brand img { object-fit: contain; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.35)); }
 /* Lighter nav shade */
 .hero::after { background: linear-gradient(180deg, rgba(8, 28, 12, 0.6) 0%, rgba(8, 28, 12, 0.36) 45%, rgba(8, 28, 12, 0.12) 75%, rgba(8, 28, 12, 0) 100%); }
+
+/* ===== Hamburger menu (replaces the nav button) ===== */
+.menu { position: relative; justify-self: end; }
+.menu-btn {
+  display: grid; place-content: center; gap: 5px; width: 46px; height: 46px; padding: 0; cursor: pointer;
+  border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.8); background: rgba(255, 255, 255, 0.08);
+  transition: background .2s;
+}
+.menu-btn span { display: block; width: 20px; height: 2px; border-radius: 2px; background: #fff; transition: transform .25s, opacity .2s; }
+.menu-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.menu-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.menu-btn.is-open span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+.menu-btn.is-open span:nth-child(2) { opacity: 0; }
+.menu-btn.is-open span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+.menu-panel {
+  position: absolute; right: 0; top: calc(100% + 12px); min-width: 220px; padding: 10px;
+  display: flex; flex-direction: column; gap: 2px; border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.9); box-shadow: 0 18px 44px rgba(10, 32, 14, 0.25);
+  animation: menuIn .2s ease;
+}
+.menu-panel[hidden] { display: none; }
+.menu-panel a { padding: 11px 14px; border-radius: 12px; font-size: 15px; font-weight: 500; color: #1E4424; text-decoration: none; }
+.menu-panel a:hover { background: #EEF6E2; }
+.menu-panel .menu-cta { margin-top: 6px; text-align: center; color: #fff; background: #2E6B2C; font-weight: 600; }
+.menu-panel .menu-cta:hover { background: #245A23; }
+@keyframes menuIn { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 760px) { .menu-btn { width: 42px; height: 42px; } }
