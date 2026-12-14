@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>My Budget | The Reflection Experiment</title>
-  <meta name="description" content="Track your allowance, daily expenses, savings and debts, and see how well you manage your money.">
+  <meta name="description" content="Track your income, daily expenses, savings and debts, and see how well you manage your money.">
   <meta name="theme-color" content="#1F5A23">
   <link rel="icon" type="image/png" href="assets/img/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -51,7 +51,7 @@
           <button type="button" id="month-next" aria-label="Next month">&rsaquo;</button>
         </div>
         <h1>My <span class="h-script">Budget</span></h1>
-        <p class="goals-lead">See where your money goes: allowance, daily expenses, savings and debts.</p>
+        <p class="goals-lead">See where your money goes: income, daily expenses, savings and debts.</p>
       </div>
 
       <!-- Overview: pie chart + score + totals -->
@@ -70,7 +70,7 @@
             <div class="b-score" id="score" data-level="none">
               <span class="b-score-icon" id="score-icon" aria-hidden="true">i</span>
               <div>
-                <strong id="score-title">Add your allowance to start</strong>
+                <strong id="score-title">Add your income to start</strong>
                 <span id="score-text">Your money health score appears once you add money coming in this month.</span>
               </div>
             </div>
@@ -89,7 +89,7 @@
           <h2 class="b-title" id="add-title">Add an entry</h2>
           <div class="b-types" role="radiogroup" aria-label="Entry type" id="type-chips">
             <button type="button" role="radio" data-type="expense" aria-checked="true">Expense</button>
-            <button type="button" role="radio" data-type="income" aria-checked="false">Allowance / Income</button>
+            <button type="button" role="radio" data-type="income" aria-checked="false">Income</button>
             <button type="button" role="radio" data-type="saving" aria-checked="false">Savings</button>
             <button type="button" role="radio" data-type="debt" aria-checked="false">Debt payment</button>
           </div>
@@ -173,7 +173,7 @@
           </div>
         </div>
         <div id="days"></div>
-        <p class="goals-empty" id="list-empty">No entries this month yet. Add your allowance and first expense above.</p>
+        <p class="goals-empty" id="list-empty">No entries this month yet. Add your income and first expense above.</p>
         <div class="goals-foot">
           <span class="goals-note">Saved on this device</span>
           <label class="b-currency">Currency
@@ -195,6 +195,6 @@
 
   <script src="script.js?v=1"></script>
   <script src="notify.js?v=4"></script>
-  <script src="budget.js?v=2"></script>
+  <script src="budget.js?v=3"></script>
 </body>
 </html>

@@ -1,4 +1,4 @@
-/* My Budget: allowance, daily expenses, savings and debts, saved in this browser (localStorage).
+/* My Budget: income, daily expenses, savings and debts, saved in this browser (localStorage).
    The pie shows how this month's money in is split: expenses, debt payments, savings and what's left. */
 (function () {
   'use strict';
@@ -20,7 +20,7 @@
     expense: { label: 'Expense', plural: 'Expenses', color: '#257de0' },
     debt:    { label: 'Debt payment', plural: 'Debt payments', color: '#f47230' },
     saving:  { label: 'Savings', plural: 'Savings', color: '#00b894' },
-    income:  { label: 'Allowance / Income', plural: 'Money in', color: '#2E6B2C' }
+    income:  { label: 'Income', plural: 'Money in', color: '#2E6B2C' }
   };
   var LEFT_COLOR = '#DCE5D8';
   var CATS = {
@@ -165,8 +165,8 @@
     /* score */
     var limit = +limits[ym(view)] || 0;
     var level = 'none', icon = 'i', title, text;
-    if (income === 0 && out === 0) { title = 'Add your allowance to start'; text = 'Your money health score appears once you add money coming in this month.'; }
-    else if (income === 0) { level = 'warning'; icon = '!'; title = 'No money in yet'; text = 'You have spending this month but no allowance or income recorded. Add it to see your score.'; }
+    if (income === 0 && out === 0) { title = 'Add your income to start'; text = 'Your money health score appears once you add money coming in this month.'; }
+    else if (income === 0) { level = 'warning'; icon = '!'; title = 'No money in yet'; text = 'You have spending this month but no income recorded. Add it to see your score.'; }
     else if (left < 0) { level = 'critical'; icon = '!'; title = 'Overspending'; text = 'You used ' + money(-left) + ' more than came in. Try to cut back on expenses.'; }
     else {
       var rate = saved / income;
@@ -255,7 +255,7 @@
     var shown = list.filter(function (e) { return listFilter === 'all' || e.type === listFilter; })
       .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.created || 0) - (a.created || 0); });
     $('list-empty').hidden = shown.length > 0;
-    $('list-empty').textContent = list.length ? 'Nothing to show for this filter.' : 'No entries this month yet. Add your allowance and first expense above.';
+    $('list-empty').textContent = list.length ? 'Nothing to show for this filter.' : 'No entries this month yet. Add your income and first expense above.';
     var groups = {};
     shown.forEach(function (e) { (groups[e.date] = groups[e.date] || []).push(e); });
     Object.keys(groups).forEach(function (date) {
