@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Today's Goals | The Reflection Experiment</title>
+  <meta name="description" content="Write down your goals for today and check them off as you go.">
+  <meta name="theme-color" content="#1F5A23">
+  <link rel="icon" type="image/png" href="assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=25">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="The Reflection Experiment, home">
+      <img src="assets/img/logo-white.webp" alt="" width="40" height="40">
+      <span class="brand-name">The Reflection<br>Experiment</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a class="nav-link" href="index.html">Home</a>
+      <a class="nav-link is-active" href="goals.html" aria-current="page">Goals</a>
+      <a class="nav-link" href="index.html#inquiry">Inquiry</a>
+    </nav>
+    <div class="menu">
+      <button class="menu-btn" type="button" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="menu-panel">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="menu-panel" id="menu-panel" aria-label="Menu" hidden>
+        <a href="index.html">Home</a>
+        <a href="goals.html" aria-current="page">Goals</a>
+        <a href="index.html#inquiry">Inquiry</a>
+        <a class="menu-cta" href="index.html#inquiry">Send an Inquiry <span aria-hidden="true">&rarr;</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="goals-page">
+    <img class="goals-bg" src="assets/img/hero.webp" alt="" width="1672" height="941">
+
+    <section class="goals-wrap" aria-labelledby="goals-title">
+      <div class="goals-head">
+        <p class="goals-date" id="goals-date">Today</p>
+        <h1 id="goals-title">Today's <span class="h-script">Goals</span></h1>
+        <p class="goals-lead">Write down what matters today, then check it off as you go.</p>
+      </div>
+
+      <div class="frost goals-card">
+        <div class="goals-progress" aria-live="polite">
+          <div class="goals-progress-top">
+            <span id="goals-count">No goals yet</span>
+            <span id="goals-pct">0%</span>
+          </div>
+          <div class="goals-bar" role="progressbar" aria-label="Goals completed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <span id="goals-bar-fill"></span>
+          </div>
+        </div>
+
+        <form class="goals-form" id="goals-form" autocomplete="off">
+          <label class="sr-only" for="goals-input">New goal</label>
+          <input id="goals-input" type="text" maxlength="140" placeholder="Add a goal for today..." required>
+          <button type="submit">Add <span aria-hidden="true">+</span></button>
+        </form>
+
+        <button class="goals-carry" id="goals-carry" type="button" hidden></button>
+
+        <ul class="goals-list" id="goals-list"></ul>
+
+        <p class="goals-empty" id="goals-empty">Your list is empty. What's one thing you want to get done today?</p>
+
+        <div class="goals-foot" id="goals-foot" hidden>
+          <span class="goals-note">Saved on this device</span>
+          <button type="button" id="goals-clear">Clear completed</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="script.js?v=1"></script>
+  <script src="goals.js?v=1"></script>
+</body>
+</html>
