@@ -731,3 +731,16 @@ html { scroll-behavior: smooth; }
 @keyframes orb-glow { 0%, 100% { opacity: .55; transform: scale(.96); } 50% { opacity: 1; transform: scale(1.04); } }
 @media (prefers-reduced-motion: reduce) { .b-orb-wave, .b-orb::after { animation: none; } }
 .b-orb-text strong { white-space: nowrap; overflow-wrap: normal; padding: 0 10px; }
+.b-orb.is-empty { --level: 0% !important; }
+.b-orb.is-low .b-orb-text { color: #173B1C; text-shadow: 0 1px 6px rgba(255, 255, 255, 0.8); }
+.b-orb.is-low::after { opacity: .5; }
+.b-orb.is-over .b-orb-text { color: #B3261E; text-shadow: none; }
+/* readable at any fill level: label + amount sit on a frosted pill */
+.b-orb-text, .b-orb.is-low .b-orb-text, .b-orb.is-empty .b-orb-text { color: #173B1C; text-shadow: none; }
+.b-orb-pill {
+  display: flex; flex-direction: column; align-items: center; padding: 6px 14px 8px; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.82); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  box-shadow: 0 4px 14px rgba(20, 56, 28, 0.18); max-width: 150px;
+}
+.b-orb-text span { color: #3F5A43; opacity: 1; }
+.b-orb.is-over .b-orb-text strong, .b-orb.is-over .b-orb-text span { color: #B3261E; }

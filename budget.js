@@ -24,7 +24,7 @@
   };
   var LEFT_COLOR = '#DCE5D8';
   var CATS = {
-    expense: ['Groceries', 'Transportation', 'Bills & Utility', 'Health', 'Others'],
+    expense: ['Groceries', 'Transportation', 'Bills & Utility', 'Health', 'Allowance', 'Others'],
     income: ['Salary', 'Bonus', 'Side hustle'],
     saving: ['Emergency fund', 'Health Insurance', 'Business Funds', 'Parents Savings', 'Travel Funds', 'Ministry Funds']
   };
@@ -213,16 +213,25 @@
     $('save-month').textContent = money(saved);
     $('save-all').textContent = money(sum(entries, 'saving'));
 
-    /* self allowance: 10% of every Salary entry, shown as a charged orb */
-    var salaryMonth = salary(list), allowTotal = round2(salary(entries) * ALLOWANCE_RATE);
-    var allowText = money(allowTotal);
+    /* self allowance: 10% of every Salary entry, minus expenses logged as "Allowance".
+       The orb's liquid level shows how much of what you earned is still left. */
+    var earned = round2(salary(entries) * ALLOWANCE_RATE);
+    var spentAllow = round2(entries.reduce(function (t, e) { return e.type === 'expense' && e.category === 'Allowance' ? t + e.amount : t; }, 0));
+    var allowLeft = round2(earned - spentAllow);
+    var level = earned > 0 && allowLeft > 0 ? Math.max(8, Math.min(100, Math.round(allowLeft / earned * 88))) : 0;
+    var allowText = money(Math.abs(allowLeft));
+    var orb = $('allow-orb');
     $('allow-all').textContent = allowText;
     $('allow-all').style.fontSize = allowText.length <= 10 ? '' : allowText.length <= 12 ? '19px' : allowText.length <= 14 ? '16px' : '14px';
-    $('allow-orb').classList.toggle('is-empty', allowTotal <= 0);
-    $('allow-orb').setAttribute('aria-label', 'Self allowance total: ' + money(allowTotal));
-    $('allow-hint').textContent = salaryMonth > 0
-      ? '10% of every salary, just for you. +' + money(round2(salaryMonth * ALLOWANCE_RATE)) + ' this month.'
-      : '10% of every salary you add goes here, just for you.';
+    $('allow-label').textContent = allowLeft < 0 ? 'Over by' : 'Left';
+    orb.style.setProperty('--level', level + '%');
+    orb.classList.toggle('is-empty', level === 0);
+    orb.classList.toggle('is-low', level > 0 && level < 72);
+    orb.classList.toggle('is-over', allowLeft < 0);
+    orb.setAttribute('aria-label', 'Self allowance ' + (allowLeft < 0 ? 'over by ' : 'left: ') + money(Math.abs(allowLeft)) + ' of ' + money(earned) + ' earned');
+    $('allow-hint').textContent = earned > 0 || spentAllow > 0
+      ? money(earned) + ' earned (10% of salary) \u00B7 ' + money(spentAllow) + ' spent as Allowance'
+      : '10% of every salary you add goes here, just for you. Log spending as an Allowance expense.';
 
     renderList(list);
   }
