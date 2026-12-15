@@ -213,12 +213,15 @@
     $('save-month').textContent = money(saved);
     $('save-all').textContent = money(sum(entries, 'saving'));
 
-    /* self allowance: 10% of every Salary entry */
-    var salaryMonth = salary(list), salaryAll = salary(entries);
-    $('allow-month').textContent = money(round2(salaryMonth * ALLOWANCE_RATE));
-    $('allow-all').textContent = money(round2(salaryAll * ALLOWANCE_RATE));
+    /* self allowance: 10% of every Salary entry, shown as a charged orb */
+    var salaryMonth = salary(list), allowTotal = round2(salary(entries) * ALLOWANCE_RATE);
+    var allowText = money(allowTotal);
+    $('allow-all').textContent = allowText;
+    $('allow-all').style.fontSize = allowText.length <= 10 ? '' : allowText.length <= 12 ? '19px' : allowText.length <= 14 ? '16px' : '14px';
+    $('allow-orb').classList.toggle('is-empty', allowTotal <= 0);
+    $('allow-orb').setAttribute('aria-label', 'Self allowance total: ' + money(allowTotal));
     $('allow-hint').textContent = salaryMonth > 0
-      ? '10% of your ' + money(salaryMonth) + ' salary this month, just for you.'
+      ? '10% of every salary, just for you. +' + money(round2(salaryMonth * ALLOWANCE_RATE)) + ' this month.'
       : '10% of every salary you add goes here, just for you.';
 
     renderList(list);

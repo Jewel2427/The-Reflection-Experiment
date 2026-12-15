@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=32">
+  <link rel="stylesheet" href="style.css?v=35">
 </head>
 <body>
   <header class="topbar">
@@ -138,11 +138,12 @@
           <!-- Self allowance: 10% of every salary -->
           <section class="frost b-card" aria-labelledby="allow-title">
             <h2 class="b-title" id="allow-title">Self Allowance</h2>
-            <div class="b-save-row b-allow-row">
-              <div><span class="b-save-label">This month</span><strong id="allow-month">0</strong></div>
-              <div><span class="b-save-label">All time</span><strong id="allow-all">0</strong></div>
+            <div class="b-orb is-empty" id="allow-orb" role="img" aria-label="Self allowance total">
+              <div class="b-orb-liquid"><span class="b-orb-wave"></span><span class="b-orb-wave b-orb-wave-2"></span></div>
+              <div class="b-orb-glass"></div>
+              <div class="b-orb-text"><span>Total</span><strong id="allow-all">0</strong></div>
             </div>
-            <p class="b-hint" id="allow-hint">10% of every salary you add goes here, just for you.</p>
+            <p class="b-hint b-orb-hint" id="allow-hint">10% of every salary you add goes here, just for you.</p>
           </section>
 
           <!-- Debts & loans -->
@@ -205,6 +206,6 @@
 
   <script src="script.js?v=1"></script>
   <script src="notify.js?v=4"></script>
-  <script src="budget.js?v=6"></script>
+  <script src="budget.js?v=8"></script>
 </body>
 </html>
