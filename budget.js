@@ -54,6 +54,8 @@
 
   function monthEntries() { var key = ym(view); return entries.filter(function (e) { return e.date.slice(0, 7) === key; }); }
   function sum(list, type) { return round2(list.reduce(function (s, e) { return e.type === type ? s + e.amount : s; }, 0)); }
+  var ALLOWANCE_RATE = 0.10;
+  function salary(list) { return round2(list.reduce(function (s, e) { return e.type === 'income' && e.category === 'Salary' ? s + e.amount : s; }, 0)); }
   function debtPaid(id) { return round2(entries.reduce(function (s, e) { return e.type === 'debt' && e.debtId === id ? s + e.amount : s; }, 0)); }
 
   /* ---------- pie chart ---------- */
@@ -210,6 +212,14 @@
     /* savings */
     $('save-month').textContent = money(saved);
     $('save-all').textContent = money(sum(entries, 'saving'));
+
+    /* self allowance: 10% of every Salary entry */
+    var salaryMonth = salary(list), salaryAll = salary(entries);
+    $('allow-month').textContent = money(round2(salaryMonth * ALLOWANCE_RATE));
+    $('allow-all').textContent = money(round2(salaryAll * ALLOWANCE_RATE));
+    $('allow-hint').textContent = salaryMonth > 0
+      ? '10% of your ' + money(salaryMonth) + ' salary this month, just for you.'
+      : '10% of every salary you add goes here, just for you.';
 
     renderList(list);
   }
