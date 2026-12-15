@@ -20,6 +20,7 @@
     expense: { label: 'Expense', plural: 'Expenses', color: '#257de0' },
     debt:    { label: 'Debt payment', plural: 'Debt payments', color: '#f47230' },
     saving:  { label: 'Savings', plural: 'Savings', color: '#00b894' },
+    allow:   { label: 'Self allowance', plural: 'Self allowance', color: '#c2367a' },
     income:  { label: 'Income', plural: 'Money in', color: '#2E6B2C' }
   };
   var LEFT_COLOR = '#DCE5D8';
@@ -130,7 +131,8 @@
   function render() {
     var list = monthEntries();
     var income = sum(list, 'income'), exp = sum(list, 'expense'), debt = sum(list, 'debt'), saved = sum(list, 'saving');
-    var out = round2(exp + debt + saved), left = round2(income - out);
+    var allow = round2(salary(list) * ALLOWANCE_RATE); // 10% of salary set aside for yourself
+    var out = round2(exp + debt + saved + allow), left = round2(income - out);
     var isCurrent = ym(view) === ym(today);
 
     $('month-label').textContent = view.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
@@ -140,7 +142,8 @@
     var slices = [
       { key: 'expense', name: 'Expenses', value: exp, color: TYPES.expense.color },
       { key: 'debt', name: 'Debt payments', value: debt, color: TYPES.debt.color },
-      { key: 'saving', name: 'Savings', value: saved, color: TYPES.saving.color }
+      { key: 'saving', name: 'Savings', value: saved, color: TYPES.saving.color },
+      { key: 'allow', name: 'Self allowance', value: allow, color: TYPES.allow.color }
     ];
     var total;
     if (income > 0 && left >= 0) { slices.push({ key: 'left', name: 'Left to spend', value: left, color: LEFT_COLOR }); total = income; }
@@ -183,7 +186,7 @@
     /* stat tiles */
     var todayExp = sum(entries.filter(function (e) { return e.date === ymd(today); }), 'expense');
     var stats = [
-      ['Money in', income, 'income'], ['Expenses', exp, 'expense'], ['Debt paid', debt, 'debt'], ['Saved', saved, 'saving']
+      ['Money in', income, 'income'], ['Expenses', exp, 'expense'], ['Debt paid', debt, 'debt'], ['Saved', saved, 'saving'], ['Self allowance', allow, 'allow']
     ];
     if (isCurrent) stats.push(['Spent today', todayExp, 'expense']);
     var st = $('stats'); st.textContent = '';
