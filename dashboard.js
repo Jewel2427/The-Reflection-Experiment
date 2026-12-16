@@ -54,19 +54,17 @@
       ['Expenses', exp, '#D9773F'], ['Debt payments', debt, '#8C4A72'], ['Savings', saved, '#3A92B8'], ['Left', Math.max(left, 0), '#CFE0C3']
     ].filter(function (p) { return p[1] > 0; });
 
-    var html = '<div class="dm-hero"><span>Left this month</span><strong class="' + (left < 0 ? 'is-neg' : '') + '">' + (left < 0 ? '−' : '') + m(Math.abs(left)) + '</strong>' +
-      '<small>' + (income ? 'of ' + m(income) + ' money in' : 'No money in logged yet') + '</small></div>';
-    html += '<ul class="dm-list">' +
-      [['Money in', income, '#2E6B2C'], ['Expenses', exp, '#D9773F'], ['Debt payments', debt, '#8C4A72'], ['Savings', saved, '#3A92B8']].map(function (r) {
-        return '<li><span><i style="background:' + r[2] + '"></i>' + r[0] + '</span><strong>' + m(r[1]) + '</strong></li>';
-      }).join('') + '</ul>';
     var foot = [];
     if (top) foot.push('Most spent on <strong>' + esc(top) + '</strong> (' + m(cats[top]) + ')');
     if (earned) foot.push('Self allowance left: <strong>' + (earned - spentA < 0 ? '−' : '') + m(Math.abs(r2(earned - spentA))) + '</strong>');
     if (income) foot.push('Savings rate: <strong>' + Math.round(saved / income * 100) + '%</strong>');
-    if (foot.length) html += '<p class="dash-foot">' + foot.join('<br>') + '</p>';
-    $('dash-money').innerHTML = html;
+    $('dash-money').innerHTML = ''; $('dash-money').hidden = true; // the donut now shows this month's numbers
+    $('dm-donut-foot').innerHTML = foot.join('<br>');
     drawDonut(income, exp, debt, saved, left, m);
+    if ($('dm-donut-wrap').hidden) { // nothing logged this month yet: keep the allowance note visible
+      $('dash-money').hidden = false;
+      $('dash-money').innerHTML = empty('No money entries yet for ' + monthName + '.', 'budget.html', 'Add an entry') + (foot.length ? '<p class="dash-foot">' + foot.join('<br>') + '</p>' : '');
+    }
     if (chartArgs && Math.abs($('dm-plot').clientWidth - chartW) > 4) drawChart.apply(null, chartArgs); // donut changed the layout
   })();
 
@@ -96,8 +94,8 @@
       '<text class="dm-dn-v' + (over ? ' is-neg' : '') + '" x="' + C + '" y="' + (C + 16) + '" text-anchor="middle">' + m(Math.abs(left)) + '</text>';
     $('dm-donut').innerHTML = '<svg viewBox="0 0 180 180" class="dm-dn-svg" role="img" aria-label="' + today.toLocaleDateString('en-US', { month: 'long' }) + ': ' +
       shown.map(function (p) { return p[0] + ' ' + m(p[1]); }).join(', ') + '">' + svg + '</svg>' +
-      '<ul class="dm-dn-key">' + segs.map(function (p) {
-        return '<li><span><i style="background:' + p[2] + '"></i>' + p[0] + '</span><b>' + Math.round(p[1] / total * 100) + '%</b></li>';
+      '<p class="dm-dn-in">' + (income ? 'of <strong>' + m(income) + '</strong> money in' : 'No money in logged yet') + '</p><ul class="dm-dn-key">' + segs.map(function (p) {
+        return '<li><span><i style="background:' + p[2] + '"></i>' + p[0] + '</span><b>' + m(p[1]) + '</b><em>' + Math.round(p[1] / total * 100) + '%</em></li>';
       }).join('') + '</ul>';
   }
 
