@@ -891,6 +891,3 @@ html { scroll-behavior: smooth; }
 @keyframes leaf-shine { 0%, 55% { left: -60%; } 85%, 100% { left: 130%; } }
 @keyframes leaf-sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
 @media (prefers-reduced-motion: reduce) { .btn-leaf, .btn-leaf::after, .leaf-ico { animation: none; } }
-.btn-leaf { padding: 15px 28px 15px 10px; border-radius: 999px; font-size: 16px; background: linear-gradient(120deg, #1C5420 0%, #2E7D32 40%, #7DB61C 100%); background-size: 200% 100%; }
-.btn-leaf .leaf-ico { box-sizing: content-box; width: 18px; height: 18px; padding: 7px; border-radius: 50%; background: #fff; fill: #8CC63F; stroke: #1B4320; box-shadow: 0 2px 8px rgba(20, 56, 28, 0.25); }
-@media (max-width: 600px) { .btn-leaf { padding: 13px 22px 13px 8px; font-size: 15px; } }
