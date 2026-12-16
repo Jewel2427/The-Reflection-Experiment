@@ -17,9 +17,9 @@
 
   /* ---------- constants ---------- */
   var TYPES = {
-    expense: { label: 'Expense', plural: 'Expenses', color: '#257de0' },
-    debt:    { label: 'Debt payment', plural: 'Debt payments', color: '#f47230' },
-    saving:  { label: 'Savings', plural: 'Savings', color: '#00b894' },
+    expense: { label: 'Expense', plural: 'Expenses', color: '#D9773F' },
+    debt:    { label: 'Debt payment', plural: 'Debt payments', color: '#8C4A72' },
+    saving:  { label: 'Savings', plural: 'Savings', color: '#3A92B8' },
     income:  { label: 'Income', plural: 'Money in', color: '#2E6B2C' }
   };
   var LEFT_COLOR = '#DCE5D8';
