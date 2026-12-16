@@ -25,7 +25,7 @@
   var LEFT_COLOR = '#DCE5D8';
   var CATS = {
     expense: ['Groceries', 'Transportation', 'Bills & Utility', 'Health', 'Allowance', 'Others'],
-    income: ['Salary', 'Bonus', 'Side hustle'],
+    income: ['Salary', 'Pocket Money', 'Bonus', 'Side hustle'],
     saving: ['Emergency fund', 'Health Insurance', 'Business Funds', 'Parents Savings', 'Travel Funds', 'Ministry Funds']
   };
 
