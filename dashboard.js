@@ -34,8 +34,8 @@
     var m = function (n) { return fmt.format(n); };
     var list = entries.filter(function (e) { return e && e.date && e.date.slice(0, 7) === monthKey; });
     var sum = function (t) { return r2(list.reduce(function (s, e) { return e.type === t ? s + (+e.amount || 0) : s; }, 0)); };
-    var income = sum('income'), exp = sum('expense'), debt = sum('debt'), saved = sum('saving');
-    var left = r2(income - exp - debt - saved);
+    var income = sum('income'), exp = sum('expense'), debt = sum('debt'), saved = sum('saving'), min = sum('ministry'); // Ministry: admin only
+    var left = r2(income - exp - debt - saved - min);
 
     // self allowance: the chosen % (Budget page, default 10) of every salary ever added, minus Allowance expenses
     var allowPct = parseFloat(load('tre-allowance-rate', 10)); allowPct = isFinite(allowPct) ? Math.min(100, Math.max(1, allowPct)) : 10;
@@ -50,7 +50,7 @@
     list.forEach(function (e) { if (e.type === 'expense') cats[e.category || 'Others'] = (cats[e.category || 'Others'] || 0) + (+e.amount || 0); });
     var top = Object.keys(cats).sort(function (a, b) { return cats[b] - cats[a]; })[0];
 
-    var base = Math.max(income, exp + debt + saved) || 1;
+    var base = Math.max(income, exp + debt + saved + min) || 1;
     var parts = [
       ['Expenses', exp, '#D9773F'], ['Debt payments', debt, '#8C4A72'], ['Savings', saved, '#3A92B8'], ['Left', Math.max(left, 0), '#CFE0C3']
     ].filter(function (p) { return p[1] > 0; });
@@ -65,7 +65,7 @@
     $('dm-notes-grid').innerHTML = notesHtml;
     $('dm-notes').hidden = !notes.length;
     $('dash-money').innerHTML = ''; $('dash-money').hidden = true; // the donut now shows this month's numbers
-    drawDonut(income, exp, debt, saved, left, m);
+    drawDonut(income, exp, debt, saved, left, m, min);
     if ($('dm-donut-wrap').hidden) { // nothing logged this month yet: keep the allowance note visible
       $('dash-money').hidden = false;
       $('dash-money').innerHTML = empty('No money entries yet for ' + monthName + '.', 'budget.html', 'Add an entry');
@@ -74,8 +74,9 @@
   })();
 
   /* ---------- This month only: donut of where the money went ---------- */
-  function drawDonut(income, exp, debt, saved, left, m) {
+  function drawDonut(income, exp, debt, saved, left, m, min) {
     var segs = [['Expenses', exp, '#D9773F'], ['Debt payments', debt, '#8C4A72'], ['Savings', saved, '#3A92B8'], ['Left', Math.max(left, 0), '#CFE0C3']];
+    if (min > 0) segs.splice(2, 0, ['Ministry', min, '#D0B63A']);
     var total = segs.reduce(function (t, p) { return t + p[1]; }, 0);
     var wrap = $('dm-donut-wrap');
     if (!total) { wrap.hidden = true; return; }
@@ -121,9 +122,9 @@
     var months = [];
     for (var i = 5; i >= 0; i--) {
       var dt = new Date(Y, M - i, 1), key = dt.getFullYear() + '-' + pad(dt.getMonth() + 1);
-      var o = { key: key, label: dt.toLocaleDateString('en-US', { month: 'short' }), full: dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), income: 0, expense: 0, debt: 0, saving: 0, n: 0, current: i === 0 };
+      var o = { key: key, label: dt.toLocaleDateString('en-US', { month: 'short' }), full: dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), income: 0, expense: 0, debt: 0, saving: 0, ministry: 0, n: 0, current: i === 0 };
       entries.forEach(function (e) { if (e && e.date && e.date.slice(0, 7) === key && o.hasOwnProperty(e.type)) { o[e.type] += +e.amount || 0; o.n++; } });
-      o.out = o.expense + o.debt + o.saving;
+      o.out = o.expense + o.debt + o.saving + o.ministry;
       months.push(o);
     }
     if (!months.some(function (o) { return o.n; })) { $('dm-chart-wrap').hidden = true; return; }
@@ -205,11 +206,11 @@
       var hg = document.createElementNS(NS, 'g'); hg.setAttribute('class', 'dm-hover');
       hg.innerHTML = LINES.map(function (p) { return '<circle cx="' + x(i) + '" cy="' + y(o[p[0]]) + '" r="6" style="fill:' + p[2] + '"/>'; }).join('');
       svg.insertBefore(hg, cross.nextSibling);
-      var net = o.income - o.expense - o.debt - o.saving;
+      var net = o.income - o.out;
       tip.innerHTML = '<strong>' + o.full + (o.current ? ' (so far)' : '') + '</strong>' + (o.n ?
         '<span><i style="background:#2E6B2C"></i>Money in<b>' + m(o.income) + '</b></span>' +
         '<span><i style="background:#D9773F"></i>Money out<b>' + m(o.out) + '</b></span>' +
-        '<span class="dm-tip-part">Expenses<b>' + m(o.expense) + '</b></span><span class="dm-tip-part">Debt payments<b>' + m(o.debt) + '</b></span><span class="dm-tip-part">Savings<b>' + m(o.saving) + '</b></span>' +
+        '<span class="dm-tip-part">Expenses<b>' + m(o.expense) + '</b></span><span class="dm-tip-part">Debt payments<b>' + m(o.debt) + '</b></span><span class="dm-tip-part">Savings<b>' + m(o.saving) + '</b></span>' + (o.ministry ? '<span class="dm-tip-part">Ministry<b>' + m(o.ministry) + '</b></span>' : '') +
         '<span class="dm-tip-net">' + (net < 0 ? 'Over by' : 'Left over') + '<b>' + m(Math.abs(net)) + '</b></span>' : '<span>No entries</span>');
       tip.hidden = false;
       var box = plot.getBoundingClientRect();

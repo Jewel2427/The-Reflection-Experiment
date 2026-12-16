@@ -4,7 +4,7 @@
   'use strict';
 
   /* ---------- storage ---------- */
-  var K = { entries: 'tre-budget-entries', limits: 'tre-budget-limits', debts: 'tre-debts', currency: 'tre-currency', allowRate: 'tre-allowance-rate' };
+  var K = { entries: 'tre-budget-entries', limits: 'tre-budget-limits', debts: 'tre-debts', currency: 'tre-currency', allowRate: 'tre-allowance-rate', ffGoal: 'tre-firstfruit-goal' };
   function load(key, fallback) {
     try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
   }
@@ -20,12 +20,14 @@
     expense: { label: 'Expense', plural: 'Expenses', color: '#D9773F' },
     debt:    { label: 'Debt payment', plural: 'Debt payments', color: '#8C4A72' },
     saving:  { label: 'Savings', plural: 'Savings', color: '#3A92B8' },
+    ministry: { label: 'Ministry', plural: 'Ministry', color: '#D0B63A' }, // admin only
     income:  { label: 'Income', plural: 'Money in', color: '#2E6B2C' }
   };
   var LEFT_COLOR = '#DCE5D8';
   var CATS = {
     expense: ['Groceries', 'Transportation', 'Bills & Utility', 'Health', 'Allowance', 'Others'],
     income: ['Salary', 'Pocket Money', 'Bonus', 'Side hustle'],
+    ministry: ['Tithes', 'Offering', 'First fruit', 'Church', 'Sow'],
     saving: ['Emergency fund', 'Health Insurance', 'Business Funds', 'Parents Savings', 'Travel Funds', 'Ministry Funds']
   };
 
@@ -58,6 +60,9 @@
   function cleanRate(v) { v = parseFloat(v); return isFinite(v) ? Math.min(100, Math.max(1, Math.round(v * 10) / 10)) : 10; }
   var allowPct = cleanRate(load(K.allowRate, 10));
   function salary(list) { return round2(list.reduce(function (s, e) { return e.type === 'income' && e.category === 'Salary' ? s + e.amount : s; }, 0)); }
+  // Ministry (Tithes, Offering, First fruit, Church, Sow) is money out, only for the admin
+  function isAdmin() { return !!(window.TREAuth && TREAuth.isAdmin); }
+  var ffGoals = load(K.ffGoal, {}); if (typeof ffGoals !== 'object' || !ffGoals) ffGoals = {};
   function debtPaid(id) { return round2(entries.reduce(function (s, e) { return e.type === 'debt' && e.debtId === id ? s + e.amount : s; }, 0)); }
 
   /* ---------- pie chart ---------- */
@@ -131,8 +136,9 @@
   /* ---------- render ---------- */
   function render() {
     var list = monthEntries();
-    var income = sum(list, 'income'), exp = sum(list, 'expense'), debt = sum(list, 'debt'), saved = sum(list, 'saving');
-    var out = round2(exp + debt + saved), left = round2(income - out);
+    var income = sum(list, 'income'), exp = sum(list, 'expense'), debt = sum(list, 'debt'), saved = sum(list, 'saving'), min = sum(list, 'ministry');
+    var showMin = isAdmin() || min > 0;
+    var out = round2(exp + debt + saved + min), left = round2(income - out);
     var isCurrent = ym(view) === ym(today);
 
     $('month-label').textContent = view.toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
@@ -144,6 +150,7 @@
       { key: 'debt', name: 'Debt payments', value: debt, color: TYPES.debt.color },
       { key: 'saving', name: 'Savings', value: saved, color: TYPES.saving.color }
     ];
+    if (showMin) slices.splice(2, 0, { key: 'ministry', name: 'Ministry', value: min, color: TYPES.ministry.color });
     var total;
     if (income > 0 && left >= 0) { slices.push({ key: 'left', name: 'Left to spend', value: left, color: LEFT_COLOR }); total = income; }
     else total = out;
@@ -187,6 +194,7 @@
     var stats = [
       ['Money in', income, 'income'], ['Expenses', exp, 'expense'], ['Debt paid', debt, 'debt'], ['Saved', saved, 'saving']
     ];
+    if (showMin) stats.splice(3, 0, ['Ministry', min, 'ministry']);
     if (isCurrent) stats.push(['Spent today', todayExp, 'expense']);
     var st = $('stats'); st.textContent = '';
     stats.forEach(function (s) {
@@ -236,7 +244,36 @@
       : allowPct + '% of every salary you add goes here, just for you. Log spending as an Allowance expense.';
     if (document.activeElement !== $('f-allow')) $('f-allow').value = allowPct;
 
+    renderFirstFruit();
     renderList(list);
+  }
+
+  /* First fruit battery: First fruit given this year vs the budget the admin set for the year */
+  function renderFirstFruit() {
+    if (!$('ff-batt')) return;
+    var year = String(view.getFullYear());
+    var goal = +ffGoals[year] || 0;
+    var given = round2(entries.reduce(function (t, e) { return e.type === 'ministry' && e.category === 'First fruit' && e.date.slice(0, 4) === year ? t + e.amount : t; }, 0));
+    var p = goal > 0 ? Math.round(given / goal * 100) : 0, fill = Math.min(p, 100);
+    var b = $('ff-batt');
+    $('ff-year').textContent = year;
+    $('ff-fill').style.width = fill + '%';
+    $('ff-pct').textContent = goal > 0 ? p + '%' : '\u2014';
+    b.setAttribute('aria-valuenow', fill);
+    b.setAttribute('aria-valuetext', goal > 0 ? money(given) + ' of ' + money(goal) + ' given (' + p + '%)' : 'No budget set');
+    b.classList.toggle('is-empty', fill === 0);
+    b.classList.toggle('is-low', fill > 0 && fill < 25);
+    b.classList.toggle('is-mid', fill >= 25 && fill < 75);
+    b.classList.toggle('is-full', goal > 0 && given >= goal);
+    // lit cells: each of the 5 cells is 20%
+    Array.prototype.forEach.call(b.querySelectorAll('.b-batt-cells i'), function (c, i) { c.classList.toggle('is-on', fill >= (i + 1) * 20 - 10); });
+    $('ff-given').textContent = money(given);
+    $('ff-left-label').textContent = goal > 0 && given > goal ? 'Above budget' : 'Left to give';
+    $('ff-left').textContent = money(goal > 0 ? Math.abs(round2(goal - given)) : 0);
+    $('ff-hint').textContent = goal > 0
+      ? (given >= goal ? 'Your First fruit for ' + year + ' is complete. Praise God!' : money(given) + ' of your ' + money(goal) + ' First fruit budget for ' + year + '.')
+      : 'Set your First fruit budget for ' + year + '. Log giving as Ministry \u2192 First fruit.';
+    if (document.activeElement !== $('f-ff')) $('f-ff').value = goal || '';
   }
 
   function renderDebts() {
@@ -352,6 +389,13 @@
   $('allow-form').addEventListener('submit', function (ev) { ev.preventDefault(); setAllow($('f-allow').value); $('f-allow').blur(); });
   $('f-allow').addEventListener('change', function () { setAllow(this.value); });
 
+  $('ff-form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var v = round2(parseFloat($('f-ff').value)), year = String(view.getFullYear());
+    if (v > 0) ffGoals[year] = v; else delete ffGoals[year];
+    save(K.ffGoal, ffGoals); $('f-ff').blur(); render();
+  });
+
   $('limit-form').addEventListener('submit', function (ev) {
     ev.preventDefault();
     var v = round2(parseFloat($('f-limit').value));
@@ -377,4 +421,10 @@
   setType('expense');
   $('f-date').value = defaultDate();
   render();
+  // admin status is known once sign-in loads: redraw so Ministry shows (or a non-admin never picks it)
+  if (window.TREAuth) TREAuth.onReady(function () {
+    if (!isAdmin() && entryType === 'ministry') setType('expense');
+    if (!isAdmin() && listFilter === 'ministry') listFilter = 'all';
+    render();
+  });
 })();
