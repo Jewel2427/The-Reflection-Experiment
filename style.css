@@ -1331,3 +1331,16 @@ html:not(.is-locked) .members-lock { display: none; }
 .acct-card-txt strong { font-size: 15px; color: #173B1C; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acct-card-txt span { font-size: 12.5px; font-weight: 400; color: #5E7562; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .acct-card-txt em { margin-top: 3px; font-style: normal; font-size: 12.5px; font-weight: 600; color: #2E6B2C; }
+
+/* ===== Schedule: type (Event / Task / Appointment) ===== */
+.sp-kinds { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.sp-kinds legend { width: 100%; margin-bottom: 6px; padding: 0; font-size: 13px; font-weight: 600; color: #1E4424; }
+.sp-kinds label { position: relative; flex: 1 1 0; min-width: 96px; cursor: pointer; }
+.sp-kinds input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.sp-kinds span { display: block; padding: 10px 12px; border: 1.5px solid rgba(46, 107, 44, 0.25); border-radius: 12px; text-align: center; font-size: 14px; font-weight: 600; color: #1E4424; background: rgba(255, 255, 255, 0.85); transition: background .15s, color .15s, border-color .15s; }
+.sp-kinds label:hover span { border-color: #2E6B2C; }
+.sp-kinds input:checked + span { color: #fff; background: #2E6B2C; border-color: #2E6B2C; }
+.sp-kinds input:focus-visible + span { outline: 3px solid #9BCB2E; outline-offset: 2px; }
+.sp-kind { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px; vertical-align: 1px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1.5; color: #1F5A23; background: #E2F0CF; }
+.sp-kind-task { color: #7A4A12; background: #FBE9D2; }
+.sp-kind-appointment { color: #6B2E58; background: #F3DDEB; }

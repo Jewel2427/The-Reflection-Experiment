@@ -299,7 +299,7 @@
 
     function draw() {
       var vy = view.getFullYear(), vm = view.getMonth();
-      var first = new Date(vy, vm, 1), lead = (first.getDay() + 6) % 7, dim = new Date(vy, vm + 1, 0).getDate();
+      var first = new Date(vy, vm, 1), lead = first.getDay(), dim = new Date(vy, vm + 1, 0).getDate();
       var cells = '';
       for (var i = 0; i < lead; i++) cells += '<span class="dc-cell is-blank" aria-hidden="true"></span>';
       for (var d = 1; d <= dim; d++) {
@@ -321,7 +321,7 @@
         '<div class="dc-top"><button type="button" class="dc-nav" data-step="-1" aria-label="Previous month">&lsaquo;</button>' +
         '<strong>' + view.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + '</strong>' +
         '<button type="button" class="dc-nav" data-step="1" aria-label="Next month">&rsaquo;</button></div>' +
-        '<div class="dc-dow" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>' +
+        '<div class="dc-dow" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>' +
         '<div class="dc-grid">' + cells + '</div>' +
         '<div class="dc-legend">' + G.map(function (g) { return '<span><i style="background:' + g[2] + '"></i>' + g[1] + '</span>'; }).join('') + '</div>' +
         '<div class="dc-day"><p class="dc-day-h">' + (sel === ymd(today) ? 'Today, ' : '') + selDate.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + '</p>' + items + '</div>';

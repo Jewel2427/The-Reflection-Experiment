@@ -15,6 +15,8 @@
     ['exam', 'Exam', 'important'], ['deadline', 'Deadline', 'important'], ['appointment', 'Appointment', 'important'],
   ];
   const CAT = Object.fromEntries(CATS.map(([id, name, g]) => [id, { name, group: g, color: GROUPS[g].color }]));
+  const KINDS = { event: 'Event', task: 'Task', appointment: 'Appointment' };
+  const kindOf = (e) => (KINDS[e.kind] ? e.kind : 'event');
   const REPEAT_LABEL = { daily: 'Every day', weekdays: 'Weekdays', weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly' };
   const HOUR_PX = 48;
 
@@ -25,7 +27,7 @@
   const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   const dayNum = (k) => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
-  const mondayOf = (d) => addDays(d, -((d.getDay() + 6) % 7));
+  const weekStartOf = (d) => addDays(d, -d.getDay()); // weeks run Sunday to Saturday
   const toMin = (t) => { const [h, m] = (t || '0:0').split(':').map(Number); return h * 60 + m; };
   const fmtT = (t) => { const m = toMin(t), h = Math.floor(m / 60); return `${((h + 11) % 12) + 1}:${pad(m % 60)} ${h < 12 ? 'AM' : 'PM'}`; };
   const fmtRange = (e) => (e.allDay ? 'All day' : `${fmtT(e.start)} – ${fmtT(e.end)}`);
@@ -59,7 +61,7 @@
   function chip(e, k) {
     const c = CAT[e.cat] || CAT.personal;
     return `<button type="button" class="sp-ev" data-id="${e.id}" data-day="${k}" style="--c:${c.color}">
-      <span class="sp-ev-t">${esc(e.title)}</span><span class="sp-ev-m">${fmtRange(e)} · ${c.name}</span></button>`;
+      <span class="sp-ev-t"><span class="sp-kind sp-kind-${kindOf(e)}">${KINDS[kindOf(e)]}</span>${esc(e.title)}</span><span class="sp-ev-m">${fmtRange(e)} · ${c.name}</span></button>`;
   }
 
   function agendaItem(e, k, showDay) {
@@ -67,12 +69,12 @@
     const day = showDay ? `<span class="sp-ag-day">${fromKey(k).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>` : '';
     return `<li><button type="button" class="sp-ag" data-id="${e.id}" data-day="${k}" style="--c:${c.color}">
       <span class="sp-ag-time">${day}${fmtRange(e)}</span>
-      <span class="sp-ag-main"><strong>${esc(e.title)}</strong><span>${c.name}${e.repeat && e.repeat !== 'none' ? ' · ' + REPEAT_LABEL[e.repeat] : ''}${e.note ? ' · ' + esc(e.note) : ''}</span></span>
+      <span class="sp-ag-main"><strong><span class="sp-kind sp-kind-${kindOf(e)}">${KINDS[kindOf(e)]}</span>${esc(e.title)}</strong><span>${c.name}${e.repeat && e.repeat !== 'none' ? ' · ' + REPEAT_LABEL[e.repeat] : ''}${e.note ? ' · ' + esc(e.note) : ''}</span></span>
     </button></li>`;
   }
 
   function drawWeek() {
-    const start = mondayOf(cursor), days = [...Array(7)].map((_, i) => addDays(start, i));
+    const start = weekStartOf(cursor), days = [...Array(7)].map((_, i) => addDays(start, i));
     const end = days[6], today = keyOf(new Date());
     $('sp-label').textContent = start.getMonth() === end.getMonth()
       ? `${start.toLocaleDateString('en-US', { month: 'long' })} ${start.getDate()} – ${end.getDate()}, ${end.getFullYear()}`
@@ -146,8 +148,8 @@
   function drawMonth() {
     const y = cursor.getFullYear(), m = cursor.getMonth(), today = keyOf(new Date());
     $('sp-label').textContent = cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
-    const first = new Date(y, m, 1), start = mondayOf(first);
-    const weeks = Math.ceil(((first.getDay() + 6) % 7 + new Date(y, m + 1, 0).getDate()) / 7);
+    const first = new Date(y, m, 1), start = weekStartOf(first);
+    const weeks = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7);
     let cells = '';
     for (let i = 0; i < weeks * 7; i++) {
       const d = addDays(start, i), k = keyOf(d), list = eventsOn(k);
@@ -160,7 +162,7 @@
       cells += `<button type="button" class="${cls.join(' ')}" data-sel="${k}" aria-label="${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${list.length} ${list.length === 1 ? 'item' : 'items'}">
         <span class="sp-mnum">${d.getDate()}</span><span class="sp-mitems">${items}${list.length > 3 ? `<span class="sp-more">+${list.length - 3} more</span>` : ''}</span><span class="sp-dots">${dots}</span></button>`;
     }
-    $('sp-view').innerHTML = `<div class="sp-month"><div class="sp-mdow">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<span>${d}</span>`).join('')}</div><div class="sp-mgrid">${cells}</div></div>`;
+    $('sp-view').innerHTML = `<div class="sp-month"><div class="sp-mdow">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => `<span>${d}</span>`).join('')}</div><div class="sp-mgrid">${cells}</div></div>`;
   }
 
   function drawDay() {
@@ -181,7 +183,7 @@
     $('sp-upnext').innerHTML = out.length ? out.map(([e, k]) => agendaItem(e, k, true)).join('') : '<li class="sp-free">Nothing coming up in the next two weeks.</li>';
 
     // this week's hours by group
-    const start = mondayOf(new Date()), mins = { school: 0, work: 0, life: 0, important: 0 };
+    const start = weekStartOf(new Date()), mins = { school: 0, work: 0, life: 0, important: 0 };
     for (let i = 0; i < 7; i++) eventsOn(keyOf(addDays(start, i))).forEach((e) => {
       if (!e.allDay) mins[(CAT[e.cat] || CAT.personal).group] += Math.max(0, toMin(e.end) - toMin(e.start));
     });
@@ -243,7 +245,7 @@
     const e = events.find((x) => x.id === id);
     if (!e) return;
     editing = { id, day };
-    form.title.value = e.title; form.cat.value = e.cat; form.date.value = e.date;
+    form.title.value = e.title; form.kind.value = kindOf(e); form.cat.value = e.cat; form.date.value = e.date;
     form.start.value = e.start; form.end.value = e.end; form.allDay.checked = !!e.allDay;
     form.repeat.value = e.repeat || 'none'; form.until.value = e.until || ''; form.note.value = e.note || '';
     $('sp-form-title').textContent = 'Edit';
@@ -261,7 +263,7 @@
     ev.preventDefault();
     const msg = $('sp-msg');
     const d = {
-      title: form.title.value.trim(), cat: form.cat.value, date: form.date.value,
+      title: form.title.value.trim(), kind: form.kind.value || 'event', cat: form.cat.value, date: form.date.value,
       start: form.start.value || '09:00', end: form.end.value || '10:00', allDay: form.allDay.checked,
       repeat: form.repeat.value, until: form.repeat.value === 'none' ? '' : form.until.value, note: form.note.value.trim(),
     };
@@ -320,7 +322,7 @@
     const add = ev.target.closest('[data-add]');
     if (add) openForm(add.dataset.add);
   }));
-  $('sp-add').addEventListener('click', () => openForm(view === 'month' ? selected : keyOf(new Date()) >= keyOf(mondayOf(cursor)) && keyOf(new Date()) <= keyOf(addDays(mondayOf(cursor), 6)) ? keyOf(new Date()) : keyOf(mondayOf(cursor))));
+  $('sp-add').addEventListener('click', () => openForm(view === 'month' ? selected : keyOf(new Date()) >= keyOf(weekStartOf(cursor)) && keyOf(new Date()) <= keyOf(addDays(weekStartOf(cursor), 6)) ? keyOf(new Date()) : keyOf(weekStartOf(cursor))));
   const step = (n) => {
     cursor = view === 'week' ? addDays(cursor, 7 * n) : new Date(cursor.getFullYear(), cursor.getMonth() + n, 1);
     if (view === 'month') selected = keyOf(cursor.getMonth() === new Date().getMonth() && cursor.getFullYear() === new Date().getFullYear() ? new Date() : cursor);
