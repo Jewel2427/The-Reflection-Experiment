@@ -42,7 +42,9 @@ export default async (req) => {
   const env = (k) => (globalThis.Netlify?.env?.get?.(k) ?? process.env[k] ?? '').trim();
 
   // 1) only admins may see the Tree
-  const SB_URL = env('SUPABASE_URL'), SB_KEY = env('SUPABASE_PUBLISHABLE_KEY') || env('SUPABASE_ANON_KEY');
+  // public Supabase address + publishable key (same values the website uses; safe to be public)
+  const SB_URL = env('SUPABASE_URL') || 'https://wmbxfsvltjbtbsrxtdrh.supabase.co';
+  const SB_KEY = env('SUPABASE_PUBLISHABLE_KEY') || env('SUPABASE_ANON_KEY') || 'sb_publishable_-0uomVv0bhrDBfFMB62CoA_NfEQiQIP';
   if (!SB_URL || !SB_KEY) return json(503, { error: 'auth_not_configured' });
   const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
   if (!token) return json(401, { error: 'sign_in_required' });

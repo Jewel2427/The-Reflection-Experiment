@@ -101,15 +101,11 @@
   }
 
   /* ---------- start ---------- */
-  function getConfig() {
-    return fetch('/.netlify/functions/auth-config', { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .then(function (c) { if (!c.url || !c.key) throw 0; return c; })
-      .catch(function () {
-        if (!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return null;
-        return fetch('auth-config.local.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; });
-      });
-  }
+  /* Supabase project address + PUBLISHABLE key. Both are public by design (every visitor's browser
+     receives them); data is protected by row-level security. Never put a secret key (sb_secret_...) here. */
+  var PUBLIC_CONFIG = { url: 'https://wmbxfsvltjbtbsrxtdrh.supabase.co', key: 'sb_publishable_-0uomVv0bhrDBfFMB62CoA_NfEQiQIP' };
+  function getConfig() { return Promise.resolve(PUBLIC_CONFIG); }
+
   function loadSdk() {
     if (window.supabase) return Promise.resolve();
     return new Promise(function (ok, fail) { var s = document.createElement('script'); s.src = SDK; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });

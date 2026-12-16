@@ -97,6 +97,13 @@ where email = 'ADMIN-EMAIL-HERE';
 The admin then signs out and back in. Users cannot give themselves this role.
 The function needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in Netlify (same as sign-in).
 
+### Where the sign-in settings live
+
+The Supabase project URL and **publishable** key are written in `auth.js` (`PUBLIC_CONFIG`) and as defaults in
+`netlify/functions/leaves.mjs`. They are public by design; each person's data is protected by row-level security.
+Never put a secret key (`sb_secret_...`) or the service_role key in this site. Only the LeadConnector values
+(`GHL_API_KEY`, `GHL_LOCATION_ID`, `GHL_FORM_ID`) need to be set in Netlify.
+
 ### Profile
 
 `profile.html` + `profile.js`: photo, name, "I am a", about me, stats from the person's saved data, change
