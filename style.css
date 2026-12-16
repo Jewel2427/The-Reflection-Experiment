@@ -1072,3 +1072,20 @@ html { scroll-behavior: smooth; }
 .dc-free { margin: 0; font-size: 13.5px; color: #6A7D6D; }
 .dc-free a { color: #1E5A24; font-weight: 600; text-decoration: none; }
 .dc-free a:hover { text-decoration: underline; }
+/* money card: summary | this month donut | last 3 months graph */
+.dm-wrap { grid-template-columns: minmax(240px, 1fr) minmax(230px, 0.95fr) 1.6fr; gap: 20px; }
+.dm-donut { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 8px; }
+.dm-dn-svg { width: 100%; max-width: 170px; height: auto; display: block; }
+.dm-seg { transition: opacity .15s; }
+.dm-dn-svg:hover .dm-seg { opacity: .55; }
+.dm-dn-svg .dm-seg:hover { opacity: 1; }
+.dm-dn-l { font: 600 11px Inter, system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; fill: #6A7D6D; }
+.dm-dn-v { font: 600 19px Fraunces, Georgia, serif; fill: #173B1C; }
+.dm-dn-v.is-neg { fill: #B23A3A; }
+.dm-dn-key { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; width: 100%; margin: 0; padding: 0; list-style: none; font-size: 12px; color: #2E4A33; }
+.dm-dn-key li { display: flex; justify-content: space-between; gap: 6px; }
+.dm-dn-key span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dm-dn-key i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.dm-dn-key b { font-weight: 600; color: #173B1C; }
+@media (max-width: 1100px) { .dm-wrap { grid-template-columns: minmax(240px, 1fr) minmax(230px, 1fr); } #dm-chart-wrap { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .dm-wrap { grid-template-columns: 1fr; } }

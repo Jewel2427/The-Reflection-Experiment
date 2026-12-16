@@ -56,10 +56,6 @@
 
     var html = '<div class="dm-hero"><span>Left this month</span><strong class="' + (left < 0 ? 'is-neg' : '') + '">' + (left < 0 ? '−' : '') + m(Math.abs(left)) + '</strong>' +
       '<small>' + (income ? 'of ' + m(income) + ' money in' : 'No money in logged yet') + '</small></div>';
-    if (parts.length) {
-      html += '<div class="dm-bar" role="img" aria-label="' + parts.map(function (p) { return p[0] + ' ' + m(p[1]); }).join(', ') + '">' +
-        parts.map(function (p) { return '<span style="flex:' + p[1] + ';background:' + p[2] + '" title="' + p[0] + ': ' + m(p[1]) + '"></span>'; }).join('') + '</div>';
-    }
     html += '<ul class="dm-list">' +
       [['Money in', income, '#2E6B2C'], ['Expenses', exp, '#257de0'], ['Debt payments', debt, '#f47230'], ['Savings', saved, '#00b894']].map(function (r) {
         return '<li><span><i style="background:' + r[2] + '"></i>' + r[0] + '</span><strong>' + m(r[1]) + '</strong></li>';
@@ -70,9 +66,42 @@
     if (income) foot.push('Savings rate: <strong>' + Math.round(saved / income * 100) + '%</strong>');
     if (foot.length) html += '<p class="dash-foot">' + foot.join('<br>') + '</p>';
     $('dash-money').innerHTML = html;
+    drawDonut(income, exp, debt, saved, left, m);
+    if (chartArgs && Math.abs($('dm-plot').clientWidth - chartW) > 4) drawChart.apply(null, chartArgs); // donut changed the layout
   })();
 
-  /* ---------- 6-month chart: where each month's money went ---------- */
+  /* ---------- This month only: donut of where the money went ---------- */
+  function drawDonut(income, exp, debt, saved, left, m) {
+    var segs = [['Expenses', exp, '#257de0'], ['Debt payments', debt, '#f47230'], ['Savings', saved, '#00b894'], ['Left', Math.max(left, 0), '#C9D6C4']];
+    var total = segs.reduce(function (t, p) { return t + p[1]; }, 0);
+    var wrap = $('dm-donut-wrap');
+    if (!total) { wrap.hidden = true; return; }
+    wrap.hidden = false;
+    $('dm-donut-title').textContent = today.toLocaleDateString('en-US', { month: 'long' }) + ' only';
+    var R = 70, r = 46, C = 90, gap = 0.035, ang = -Math.PI / 2, svg = '';
+    var shown = segs.filter(function (p) { return p[1] > 0; });
+    function pt(rad, a) { return (C + rad * Math.cos(a)).toFixed(2) + ',' + (C + rad * Math.sin(a)).toFixed(2); }
+    shown.forEach(function (p) {
+      var sweep = p[1] / total * Math.PI * 2, g = shown.length > 1 ? gap : 0;
+      var a0 = ang + g / 2, a1 = ang + sweep - g / 2, big = (a1 - a0) > Math.PI ? 1 : 0;
+      if (shown.length === 1) {
+        svg += '<circle cx="' + C + '" cy="' + C + '" r="' + ((R + r) / 2) + '" fill="none" stroke="' + p[2] + '" stroke-width="' + (R - r) + '"><title>' + p[0] + ': ' + m(p[1]) + '</title></circle>';
+      } else {
+        svg += '<path class="dm-seg" fill="' + p[2] + '" d="M' + pt(R, a0) + 'A' + R + ',' + R + ' 0 ' + big + ' 1 ' + pt(R, a1) + 'L' + pt(r, a1) + 'A' + r + ',' + r + ' 0 ' + big + ' 0 ' + pt(r, a0) + 'Z"><title>' + p[0] + ': ' + m(p[1]) + ' (' + Math.round(p[1] / total * 100) + '%)</title></path>';
+      }
+      ang += sweep;
+    });
+    var over = left < 0;
+    svg += '<text class="dm-dn-l" x="' + C + '" y="' + (C - 6) + '" text-anchor="middle">' + (over ? 'Over by' : 'Left') + '</text>' +
+      '<text class="dm-dn-v' + (over ? ' is-neg' : '') + '" x="' + C + '" y="' + (C + 16) + '" text-anchor="middle">' + m(Math.abs(left)) + '</text>';
+    $('dm-donut').innerHTML = '<svg viewBox="0 0 180 180" class="dm-dn-svg" role="img" aria-label="' + today.toLocaleDateString('en-US', { month: 'long' }) + ': ' +
+      shown.map(function (p) { return p[0] + ' ' + m(p[1]); }).join(', ') + '">' + svg + '</svg>' +
+      '<ul class="dm-dn-key">' + segs.map(function (p) {
+        return '<li><span><i style="background:' + p[2] + '"></i>' + p[0] + '</span><b>' + Math.round(p[1] / total * 100) + '%</b></li>';
+      }).join('') + '</ul>';
+  }
+
+  /* ---------- Last 3 months: monthly totals as a line graph ---------- */
   var chartArgs, chartTimer, chartW; // no initial values: money() fills these before this line runs
   window.addEventListener('resize', function () {
     clearTimeout(chartTimer);
@@ -86,18 +115,15 @@
     $('dm-tip').hidden = true;
     var NS = 'http://www.w3.org/2000/svg';
     var SERIES = [['income', 'Money in', '#2E6B2C'], ['expense', 'Expenses', '#257de0'], ['debt', 'Debt payments', '#f47230'], ['saving', 'Savings', '#00b894']];
-    // one point per day of this month: what came in / went out that day, plus running totals
-    var days = [], run = { income: 0, expense: 0, debt: 0, saving: 0 }, any = false;
-    for (var dd = 1; dd <= daysInMonth; dd++) {
-      var k = monthKey + '-' + pad(dd);
-      var o = { d: dd, date: new Date(Y, M, dd), day: { income: 0, expense: 0, debt: 0, saving: 0 }, n: 0, future: dd > dayOfMonth };
-      entries.forEach(function (e) { if (e && e.date === k && o.day.hasOwnProperty(e.type)) { o.day[e.type] += +e.amount || 0; o.n++; any = true; } });
-      SERIES.forEach(function (sr) { run[sr[0]] += o.day[sr[0]]; o[sr[0]] = run[sr[0]]; });
-      days.push(o);
+    var months = [];
+    for (var i = 2; i >= 0; i--) {
+      var dt = new Date(Y, M - i, 1), key = dt.getFullYear() + '-' + pad(dt.getMonth() + 1);
+      var o = { key: key, label: dt.toLocaleDateString('en-US', { month: 'short' }), full: dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), income: 0, expense: 0, debt: 0, saving: 0, n: 0, current: i === 0 };
+      entries.forEach(function (e) { if (e && e.date && e.date.slice(0, 7) === key && o.hasOwnProperty(e.type)) { o[e.type] += +e.amount || 0; o.n++; } });
+      months.push(o);
     }
-    if (!any) { $('dm-chart-wrap').hidden = true; return; }
+    if (!months.some(function (o) { return o.n; })) { $('dm-chart-wrap').hidden = true; return; }
     $('dm-chart-wrap').hidden = false;
-    $('dm-chart-title').textContent = today.toLocaleDateString('en-US', { month: 'long' }) + ', day by day (running total)';
     chartW = $('dm-plot').clientWidth;
     $('dm-legend').innerHTML = SERIES.map(function (p) { return '<span><i class="dm-lg-l" style="--c:' + p[2] + '"></i>' + p[1] + '</span>'; }).join('');
 
@@ -106,91 +132,70 @@
     catch (e) { compact = { format: function (n) { return Math.round(n / 1000) + 'k'; } }; }
 
     var plot = $('dm-plot');
-    var W = Math.max(280, Math.round(plot.clientWidth || 560)), H = W < 480 ? 210 : 240, L = W < 400 ? 44 : 52, R = 14, T = 12, B = 28;
-    var max = Math.max(run.income, run.expense, run.debt, run.saving) || 1;
+    var W = Math.max(260, Math.round(plot.clientWidth || 460)), H = W < 420 ? 200 : 220, L = W < 400 ? 44 : 52, R = 14, T = 12, B = 28;
+    var max = Math.max.apply(null, months.map(function (o) { return Math.max(o.income, o.expense, o.debt, o.saving); })) || 1;
     var step = Math.pow(10, Math.floor(Math.log10(max / 3)));
     var nice = [1, 2, 2.5, 5, 10].map(function (k) { return k * step; }).filter(function (k) { return max / k <= 4; })[0] || step * 10;
     var top = Math.ceil(max / nice) * nice;
     var y = function (v) { return T + (H - T - B) * (1 - v / top); };
-    var x = function (d) { return L + 6 + (W - L - R - 12) * (d - 1) / (daysInMonth - 1); };
-    var slot = (W - L - R) / daysInMonth;
-    var shown = days.filter(function (o) { return !o.future; });
-    var lastD = shown.length ? shown[shown.length - 1].d : 1;
+    var edge = Math.min(48, (W - L - R) * 0.12);
+    var x = function (i) { return L + edge + (W - L - R - edge * 2) * i / (months.length - 1); };
+    var slot = (W - L - R) / months.length;
 
     var svg = document.createElementNS(NS, 'svg');
     svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'dm-svg');
     svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', 'This month so far: money in ' + m(run.income) + ', expenses ' + m(run.expense) + ', debt payments ' + m(run.debt) + ', savings ' + m(run.saving));
-    var html = '<defs><linearGradient id="dm-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E6B2C" stop-opacity=".18"/><stop offset="1" stop-color="#2E6B2C" stop-opacity="0"/></linearGradient></defs>';
+    svg.setAttribute('aria-label', 'Last 3 months: ' + months.map(function (o) { return o.full + ': money in ' + m(o.income) + ', expenses ' + m(o.expense) + ', debt payments ' + m(o.debt) + ', savings ' + m(o.saving); }).join('; '));
+    var html = '<defs><linearGradient id="dm-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2E6B2C" stop-opacity=".18"/><stop offset="1" stop-color="#2E6B2C" stop-opacity="0"/></linearGradient>' +
+      '<linearGradient id="dm-area-x" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#257de0" stop-opacity=".14"/><stop offset="1" stop-color="#257de0" stop-opacity="0"/></linearGradient></defs>';
     for (var g = 0; g <= top + 1e-9; g += nice) {
       html += '<line class="' + (g ? 'dm-grid' : 'dm-base') + '" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(g) + '" y2="' + y(g) + '"/>' +
         '<text class="dm-axis" x="' + (L - 8) + '" y="' + (y(g) + 4) + '" text-anchor="end">' + (g ? compact.format(g) : '0') + '</text>';
     }
-    // rest of the month (not yet reached), lightly shaded
-    if (lastD < daysInMonth) html += '<rect class="dm-future" x="' + (x(lastD) + slot / 2) + '" y="' + T + '" width="' + (W - R - x(lastD) - slot / 2) + '" height="' + (y(0) - T) + '"/>';
-    var ticks = W < 480 ? [1, 8, 15, 22, daysInMonth] : [1, 5, 10, 15, 20, 25, daysInMonth];
-    ticks.forEach(function (d) {
-      html += '<text class="dm-x' + (d === dayOfMonth ? ' is-current' : '') + '" x="' + x(d) + '" y="' + (H - 8) + '" text-anchor="middle">' + days[d - 1].date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</text>';
+    months.forEach(function (o, i) {
+      html += '<text class="dm-x' + (o.current ? ' is-current' : '') + '" x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="middle">' + o.label + '</text>';
     });
-    // smooth curves (monotone, so a running total never appears to dip or overshoot)
-    function smoothPath(key) {
-      var P = shown.map(function (o) { return [x(o.d), y(o[key])]; });
-      if (P.length < 2) return 'M' + P[0][0] + ',' + P[0][1];
-      var n = P.length, dx = [], m0 = [], t = [];
+    function smoothPath(key) { // monotone curve: never overshoots the real totals
+      var P = months.map(function (o, i) { return [x(i), y(o[key])]; }), n = P.length, dx = [], m0 = [], t = [];
       for (var i = 0; i < n - 1; i++) { dx[i] = P[i + 1][0] - P[i][0]; m0[i] = (P[i + 1][1] - P[i][1]) / dx[i]; }
       t[0] = m0[0]; t[n - 1] = m0[n - 2];
       for (i = 1; i < n - 1; i++) t[i] = (m0[i - 1] * m0[i] <= 0) ? 0 : (m0[i - 1] + m0[i]) / 2;
-      for (i = 0; i < n - 1; i++) {
-        if (m0[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
-        var a1 = t[i] / m0[i], b1 = t[i + 1] / m0[i], h = a1 * a1 + b1 * b1;
-        if (h > 9) { var k3 = 3 / Math.sqrt(h); t[i] = k3 * a1 * m0[i]; t[i + 1] = k3 * b1 * m0[i]; }
-      }
       var p = 'M' + P[0][0] + ',' + P[0][1];
-      for (i = 0; i < n - 1; i++) {
-        p += 'C' + (P[i][0] + dx[i] / 3) + ',' + (P[i][1] + t[i] * dx[i] / 3) + ' ' + (P[i + 1][0] - dx[i] / 3) + ',' + (P[i + 1][1] - t[i + 1] * dx[i] / 3) + ' ' + P[i + 1][0] + ',' + P[i + 1][1];
-      }
+      for (i = 0; i < n - 1; i++) p += 'C' + (P[i][0] + dx[i] / 3) + ',' + (P[i][1] + t[i] * dx[i] / 3) + ' ' + (P[i + 1][0] - dx[i] / 3) + ',' + (P[i + 1][1] - t[i + 1] * dx[i] / 3) + ' ' + P[i + 1][0] + ',' + P[i + 1][1];
       return p;
     }
-    var endX = x(lastD);
-    html += '<defs><linearGradient id="dm-area-x" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#257de0" stop-opacity=".14"/><stop offset="1" stop-color="#257de0" stop-opacity="0"/></linearGradient></defs>';
-    html += '<path class="dm-area" d="' + smoothPath('income') + 'L' + endX + ',' + y(0) + 'L' + x(1) + ',' + y(0) + 'Z"/>';
-    html += '<path class="dm-area-x" d="' + smoothPath('expense') + 'L' + endX + ',' + y(0) + 'L' + x(1) + ',' + y(0) + 'Z"/>';
+    var last = months.length - 1;
+    html += '<path class="dm-area" d="' + smoothPath('income') + 'L' + x(last) + ',' + y(0) + 'L' + x(0) + ',' + y(0) + 'Z"/>';
+    html += '<path class="dm-area-x" d="' + smoothPath('expense') + 'L' + x(last) + ',' + y(0) + 'L' + x(0) + ',' + y(0) + 'Z"/>';
     SERIES.slice(1).concat([SERIES[0]]).forEach(function (sr) {
       html += '<path class="dm-line' + (sr[0] === 'income' ? ' is-main' : '') + '" d="' + smoothPath(sr[0]) + '" style="stroke:' + sr[2] + '"/>';
     });
-    // dots only on days something happened for that line, plus today's end point
     SERIES.forEach(function (sr) {
-      shown.forEach(function (o) {
-        var end = o.d === lastD;
-        if (!end) return;
-        html += '<circle class="dm-dot' + (end ? ' is-end' : '') + '" data-i="' + (o.d - 1) + '" cx="' + x(o.d) + '" cy="' + y(o[sr[0]]) + '" r="' + (sr[0] === 'income' ? 4.5 : 3.5) + '" style="fill:' + sr[2] + '"/>';
+      months.forEach(function (o, i) {
+        html += '<circle class="dm-dot" cx="' + x(i) + '" cy="' + y(o[sr[0]]) + '" r="' + (sr[0] === 'income' ? 4.5 : 3.5) + '" style="fill:' + sr[2] + '"/>';
       });
     });
     html += '<line class="dm-cross" id="dm-cross" x1="0" x2="0" y1="' + T + '" y2="' + y(0) + '" visibility="hidden"/>';
-    shown.forEach(function (o) {
-      html += '<rect class="dm-hit dm-col" data-i="' + (o.d - 1) + '" tabindex="' + (o.n || o.d === lastD ? 0 : -1) + '" x="' + (x(o.d) - slot / 2) + '" y="0" width="' + slot + '" height="' + H + '"/>';
+    months.forEach(function (o, i) {
+      html += '<rect class="dm-hit dm-col" data-i="' + i + '" tabindex="0" x="' + (x(i) - slot / 2) + '" y="0" width="' + slot + '" height="' + H + '"/>';
     });
     svg.innerHTML = html;
     plot.textContent = ''; plot.appendChild(svg);
-
     var tip = $('dm-tip'), cross = svg.querySelector('#dm-cross');
     function show(g) {
-      var i = +g.getAttribute('data-i'), o = days[i];
-      cross.setAttribute('x1', x(o.d)); cross.setAttribute('x2', x(o.d)); cross.setAttribute('visibility', 'visible');
+      var i = +g.getAttribute('data-i'), o = months[i];
+      cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('visibility', 'visible');
       var old = svg.querySelector('.dm-hover'); if (old) old.remove();
       var hg = document.createElementNS(NS, 'g'); hg.setAttribute('class', 'dm-hover');
-      hg.innerHTML = SERIES.map(function (p) { return '<circle cx="' + x(o.d) + '" cy="' + y(o[p[0]]) + '" r="' + (p[0] === 'income' ? 5.5 : 4.5) + '" style="fill:' + p[2] + '"/>'; }).join('');
+      hg.innerHTML = SERIES.map(function (p) { return '<circle cx="' + x(i) + '" cy="' + y(o[p[0]]) + '" r="' + (p[0] === 'income' ? 6 : 5) + '" style="fill:' + p[2] + '"/>'; }).join('');
       svg.insertBefore(hg, cross.nextSibling);
-      var todayLines = SERIES.filter(function (p) { return o.day[p[0]]; }).map(function (p) { return '<span><i style="background:' + p[2] + '"></i>' + p[1] + '<b>+' + m(o.day[p[0]]) + '</b></span>'; }).join('');
       var net = o.income - o.expense - o.debt - o.saving;
-      tip.innerHTML = '<strong>' + o.date.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric' }) + '</strong>' +
-        (todayLines ? '<em class="dm-tip-sub">That day</em>' + todayLines : '<em class="dm-tip-sub">Nothing logged that day</em>') +
-        '<em class="dm-tip-sub">Month so far</em>' +
+      tip.innerHTML = '<strong>' + o.full + (o.current ? ' (so far)' : '') + '</strong>' + (o.n ?
         SERIES.map(function (p) { return '<span><i style="background:' + p[2] + '"></i>' + p[1] + '<b>' + m(o[p[0]]) + '</b></span>'; }).join('') +
-        '<span class="dm-tip-net">' + (net < 0 ? 'Over by' : 'Left') + '<b>' + m(Math.abs(net)) + '</b></span>';
+        '<span class="dm-tip-net">' + (net < 0 ? 'Over by' : 'Left over') + '<b>' + m(Math.abs(net)) + '</b></span>' : '<span>No entries</span>');
       tip.hidden = false;
       var box = plot.getBoundingClientRect();
-      var px = x(o.d) / W * box.width, half = tip.offsetWidth / 2 + 4;
+      var px = x(i) / W * box.width, half = tip.offsetWidth / 2 + 4;
       tip.style.left = Math.min(Math.max(px, half), box.width - half) + 'px';
     }
     function hide() {
