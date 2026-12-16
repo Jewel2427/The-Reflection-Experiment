@@ -1167,3 +1167,15 @@ html { scroll-behavior: smooth; }
 .dm-note span { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5E7562; }
 .dm-note strong { font-family: "Fraunces", Georgia, serif; font-size: 22px; font-weight: 600; line-height: 1.2; color: var(--forest); overflow-wrap: anywhere; }
 .dm-note small { font-size: 12px; color: #5E7562; }
+/* 6-month graph: money in vs money out */
+.dm-gap.is-up { fill: rgba(46, 125, 50, 0.2); }
+.dm-gap.is-down { fill: rgba(178, 58, 58, 0.22); }
+.dm-legend i.dm-lg-a { width: 12px; height: 10px; border-radius: 3px !important; }
+.dm-legend i.dm-lg-a.is-up { background: rgba(46, 125, 50, 0.3); }
+.dm-legend i.dm-lg-a.is-down { background: rgba(178, 58, 58, 0.32); }
+.dm-net { font: 600 10.5px "Inter", sans-serif; }
+.dm-net.is-up { fill: #1F5A23; }
+.dm-net.is-down { fill: #A23A3A; }
+.dm-tip .dm-tip-part { padding-left: 15px !important; font-size: 11.5px; color: #C3D9B5; }
+.dm-tip .dm-tip-part b { color: #DDEBD2; font-weight: 500; }
+.dm-net { paint-order: stroke; stroke: #F7FAF3; stroke-width: 3px; stroke-linejoin: round; }
