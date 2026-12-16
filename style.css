@@ -1020,3 +1020,15 @@ html { scroll-behavior: smooth; }
 @media (max-width: 640px) { .dash-grid { grid-template-columns: 1fr; } .dm-chart { padding: 12px 10px 6px; } }
 .dm-chart { overflow: visible; }
 .dm-tip { max-width: calc(100% - 8px); }
+/* dashboard: monthly line graph */
+.dm-legend i.dm-lg-l { width: 16px; height: 0; border-radius: 0; border-top: 2.5px solid var(--c); position: relative; }
+.dm-legend i.dm-lg-l::after { content: ""; position: absolute; left: 5px; top: -4.5px; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+.dm-area { fill: url(#dm-area); }
+.dm-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.dm-line.is-main { stroke-width: 3; }
+.dm-dot { stroke: #fff; stroke-width: 2; transition: r .15s; }
+.dm-dot.is-on { r: 6; }
+.dm-cross { stroke: rgba(27, 67, 32, 0.35); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
+.dm-x.is-current { font-weight: 700; fill: #173B1C; }
+.dm-hit { fill: transparent; cursor: pointer; outline: none; }
+.dm-hit:focus-visible { fill: rgba(46, 107, 44, 0.06); }
