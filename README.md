@@ -83,5 +83,20 @@ button, account menu, sync), `netlify/functions/auth-config.mjs` (hands the brow
 4. Copy the *Project URL* (project home page) and the **Publishable key** (**Project Settings > API Keys**, starts with `sb_publishable_`). Never use a secret key (`sb_secret_...`).
 5. In Netlify: **Site configuration > Environment variables**, add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, then redeploy.
 
+### Profile
+
+`profile.html` + `profile.js`: photo, name, "I am a", about me, stats from the person's saved data, change
+email / password, sign out, and "Delete my saved data". Profile details are stored in the Supabase user's
+metadata; photos go in a public `avatars` storage bucket (one folder per user, 1 MB, images only), set up with:
+
+```sql
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', true, 1048576, array['image/jpeg','image/png','image/webp']) on conflict (id) do nothing;
+create policy "avatar read own"   on storage.objects for select to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatar upload own" on storage.objects for insert to authenticated with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatar update own" on storage.objects for update to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "avatar delete own" on storage.objects for delete to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+```
+
 For testing on localhost without Netlify, put the same two values in `auth-config.local.json`
 (`{"url": "...", "key": "..."}`). That file is git-ignored.

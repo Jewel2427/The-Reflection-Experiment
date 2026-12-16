@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Profile | The Reflection Experiment</title>
+  <meta name="description" content="Your profile on The Reflection Experiment.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#1F5A23">
+  <link rel="icon" type="image/png" href="assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=64">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="The Reflection Experiment, home">
+      <img src="assets/img/logo-white.webp" alt="" width="40" height="40">
+      <span class="brand-name">The Reflection<br>Experiment</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a class="nav-link" href="index.html">Home</a>
+      <a class="nav-link" href="goals.html">Goals</a>
+      <a class="nav-link" href="budget.html">Budget</a>
+      <a class="nav-link" href="tree.html">Tree</a>
+      <a class="nav-link" href="schedule.html">Schedule</a>
+      <a class="nav-link" href="index.html#inquiry">Leaf</a>
+    </nav>
+    <div class="menu">
+      <button class="menu-btn" type="button" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="menu-panel">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="menu-panel" id="menu-panel" aria-label="Menu" hidden>
+        <a href="index.html">Home</a>
+        <a href="goals.html">Goals</a>
+        <a href="budget.html">Budget</a>
+        <a href="tree.html">Tree</a>
+        <a href="schedule.html">Schedule</a>
+        <a href="index.html#inquiry">Leaf</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="goals-page prof-page">
+    <img class="goals-bg" src="assets/img/hero.webp" alt="" width="1672" height="941">
+
+    <div class="prof-wrap">
+      <!-- shown when nobody is signed in -->
+      <section class="frost prof-out" id="prof-out" hidden>
+        <h1>Your <span class="h-script">profile</span></h1>
+        <p id="prof-out-text">Sign in to see and edit your profile.</p>
+        <a class="b-btn" href="login.html">Sign in</a>
+      </section>
+
+      <div id="prof-in" hidden>
+        <!-- profile header -->
+        <section class="frost prof-hero" aria-labelledby="prof-name">
+          <div class="prof-photo">
+            <div class="prof-av" id="prof-av" aria-hidden="true"></div>
+            <label class="prof-cam" for="prof-file" title="Change photo">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              <span class="sr-only">Change photo</span>
+            </label>
+            <input type="file" id="prof-file" accept="image/jpeg,image/png,image/webp" class="sr-only">
+          </div>
+          <div class="prof-id">
+            <h1 id="prof-name">Your name</h1>
+            <p class="prof-role" id="prof-role" hidden></p>
+            <p class="prof-bio" id="prof-bio"></p>
+            <p class="prof-meta"><span id="prof-email"></span> &middot; <span id="prof-since"></span></p>
+            <button type="button" class="prof-link" id="prof-photo-remove" hidden>Remove photo</button>
+          </div>
+        </section>
+
+        <!-- at a glance -->
+        <section class="frost prof-card" aria-labelledby="prof-stats-title">
+          <h2 class="prof-h" id="prof-stats-title">Your journey so far</h2>
+          <div class="prof-stats" id="prof-stats"></div>
+        </section>
+
+        <div class="prof-grid">
+          <!-- edit profile -->
+          <section class="frost prof-card" aria-labelledby="prof-edit-title">
+            <h2 class="prof-h" id="prof-edit-title">Edit profile</h2>
+            <form id="prof-form" class="auth-form" novalidate>
+              <div class="auth-field">
+                <label for="p-name">Name</label>
+                <input id="p-name" type="text" autocomplete="name" maxlength="60" required>
+              </div>
+              <div class="auth-field">
+                <label for="p-role">I am a</label>
+                <select id="p-role">
+                  <option value="">Prefer not to say</option>
+                  <option>Student</option>
+                  <option>Worker</option>
+                  <option>Student &amp; worker</option>
+                  <option>Business owner</option>
+                  <option>Parent</option>
+                </select>
+              </div>
+              <div class="auth-field">
+                <label for="p-bio">About me <span class="prof-count" id="p-bio-count">0/160</span></label>
+                <textarea id="p-bio" maxlength="160" rows="3" placeholder="A line about you or what you're working toward"></textarea>
+              </div>
+              <p class="auth-msg" id="prof-msg" role="status" aria-live="polite" hidden></p>
+              <button class="b-btn" type="submit">Save profile</button>
+            </form>
+          </section>
+
+          <!-- account -->
+          <section class="frost prof-card" aria-labelledby="prof-acct-title">
+            <h2 class="prof-h" id="prof-acct-title">Account</h2>
+            <form id="email-form" class="auth-form prof-sub" novalidate>
+              <div class="auth-field">
+                <label for="p-email">Email</label>
+                <input id="p-email" type="email" autocomplete="email" required>
+              </div>
+              <button class="b-btn b-btn-ghost" type="submit">Change email</button>
+            </form>
+            <form id="pass-form" class="auth-form prof-sub" novalidate>
+              <div class="auth-field">
+                <label for="p-pass">New password</label>
+                <input id="p-pass" type="password" autocomplete="new-password" minlength="8" placeholder="At least 8 characters">
+              </div>
+              <button class="b-btn b-btn-ghost" type="submit">Change password</button>
+            </form>
+            <p class="auth-msg" id="acct-msg" role="status" aria-live="polite" hidden></p>
+            <div class="prof-actions">
+              <button type="button" class="b-btn" id="prof-signout">Sign out</button>
+              <button type="button" class="prof-danger" id="prof-wipe">Delete my saved data</button>
+            </div>
+            <div class="prof-confirm" id="prof-confirm" hidden>
+              <p><strong>Delete everything you've saved?</strong> Your budget, goals, schedule and settings will be removed from your account and this device. Your profile and sign-in stay. This can't be undone.</p>
+              <div><button type="button" class="prof-danger is-solid" id="prof-wipe-yes">Yes, delete my data</button><button type="button" class="prof-link" id="prof-wipe-no">Cancel</button></div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="script.js?v=1"></script>
+  <script src="auth.js?v=3"></script>
+  <script src="profile.js?v=1"></script>
+</body>
+</html>

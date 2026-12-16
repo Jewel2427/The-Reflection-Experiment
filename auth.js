@@ -79,16 +79,17 @@
     if (nav) {
       nav.insertAdjacentHTML('beforeend',
         '<div class="acct-nav acct-wrap"><button type="button" class="acct-btn" aria-haspopup="true" aria-expanded="false" title="Your account">' +
-        '<span class="acct-av">' + esc(initials(u)) + '</span></button>' +
+        (u.user_metadata && u.user_metadata.avatar_url ? '<img class="acct-img" src="' + esc(u.user_metadata.avatar_url) + '" alt="">' : '<span class="acct-av">' + esc(initials(u)) + '</span>') + '</button>' +
         '<div class="acct-pop" hidden><p class="acct-who"><strong>' + esc(name) + '</strong><span>' + esc(u.email) + '</span></p>' +
         '<p class="acct-sync">Your data is saved to your account.</p>' +
+        '<a class="acct-prof" href="profile.html">My profile</a>' +
         '<button type="button" class="acct-out">Sign out</button></div></div>');
       var wrap = nav.querySelector('.acct-wrap'), btn = wrap.querySelector('.acct-btn'), pop = wrap.querySelector('.acct-pop');
       btn.addEventListener('click', function (e) { e.stopPropagation(); pop.hidden = !pop.hidden; btn.setAttribute('aria-expanded', String(!pop.hidden)); });
       document.addEventListener('click', function (e) { if (!wrap.contains(e.target)) { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
       document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { pop.hidden = true; btn.setAttribute('aria-expanded', 'false'); } });
     }
-    if (panel) panel.insertAdjacentHTML('afterbegin', '<p class="acct-menu acct-menu-who">Signed in as <strong>' + esc(name) + '</strong></p>');
+    if (panel) panel.insertAdjacentHTML('afterbegin', '<p class="acct-menu acct-menu-who">Signed in as <strong>' + esc(name) + '</strong></p><a class="acct-menu" href="profile.html">My profile</a>');
     if (panel) panel.insertAdjacentHTML('beforeend', '<button type="button" class="acct-menu acct-out">Sign out</button>');
     document.querySelectorAll('.acct-out').forEach(function (b) { b.addEventListener('click', signOut); });
   }
@@ -138,6 +139,7 @@
           var was = state.user && state.user.id;
           state.user = session ? session.user : null;
           if ((state.user && state.user.id) !== was) { renderNav(); if (state.user) pull(); }
+          else if (ev === 'USER_UPDATED') renderNav(); // new name or photo
         });
         return state.user ? pull() : null;
       });
