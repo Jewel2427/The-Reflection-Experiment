@@ -1321,3 +1321,13 @@ html:not(.is-locked) .members-lock { display: none; }
   .topbar { grid-template-columns: 1fr auto auto; gap: 18px; }
   .topbar .nav { justify-self: end; }
 }
+
+/* ===== Profile card in the side menu ===== */
+.menu-panel .acct-card { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; padding: 12px; border-radius: 14px; background: #EEF6E2; }
+.menu-panel .acct-card:hover, .menu-panel .acct-card.is-here { background: #E2F0CF; }
+.acct-card-pic { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: linear-gradient(160deg, #2E7D32, #14381C); border: 2px solid #fff; box-shadow: 0 3px 10px rgba(20, 56, 28, 0.2); }
+.acct-card-pic .acct-av { font: 600 17px "Inter", sans-serif; color: #fff; background: none; width: auto; height: auto; }
+.acct-card-txt { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.acct-card-txt strong { font-size: 15px; color: #173B1C; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-card-txt span { font-size: 12.5px; font-weight: 400; color: #5E7562; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acct-card-txt em { margin-top: 3px; font-style: normal; font-size: 12.5px; font-weight: 600; color: #2E6B2C; }
