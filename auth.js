@@ -66,6 +66,8 @@
     return n.trim().split(/\s+/).map(function (w) { return w[0]; }).slice(0, 2).join('').toUpperCase();
   }
   function renderNav() {
+    var hero = document.getElementById('hero-account'); // home page button: Sign in / My profile
+    if (hero) { hero.href = state.user ? 'profile.html' : 'login.html'; hero.querySelector('.hero-account-text').textContent = state.user ? 'My profile' : 'Sign in'; }
     var u = state.user;
     document.querySelectorAll('.acct-nav, .acct-menu').forEach(function (n) { n.remove(); });
     var nav = document.querySelector('.topbar .nav'), panel = document.getElementById('menu-panel');
