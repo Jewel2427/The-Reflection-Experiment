@@ -55,7 +55,7 @@
   function monthEntries() { var key = ym(view); return entries.filter(function (e) { return e.date.slice(0, 7) === key; }); }
   function sum(list, type) { return round2(list.reduce(function (s, e) { return e.type === type ? s + e.amount : s; }, 0)); }
   // self allowance: the user picks what percent of each salary goes to it (default 10%)
-  function cleanRate(v) { v = parseFloat(v); return isFinite(v) ? Math.min(100, Math.max(0, Math.round(v * 10) / 10)) : 10; }
+  function cleanRate(v) { v = parseFloat(v); return isFinite(v) ? Math.min(100, Math.max(1, Math.round(v * 10) / 10)) : 10; }
   var allowPct = cleanRate(load(K.allowRate, 10));
   function salary(list) { return round2(list.reduce(function (s, e) { return e.type === 'income' && e.category === 'Salary' ? s + e.amount : s; }, 0)); }
   function debtPaid(id) { return round2(entries.reduce(function (s, e) { return e.type === 'debt' && e.debtId === id ? s + e.amount : s; }, 0)); }
@@ -235,7 +235,6 @@
       ? money(earned) + ' earned (' + allowPct + '% of salary) \u00B7 ' + money(spentAllow) + ' spent as Allowance'
       : allowPct + '% of every salary you add goes here, just for you. Log spending as an Allowance expense.';
     if (document.activeElement !== $('f-allow')) $('f-allow').value = allowPct;
-    Array.prototype.forEach.call(document.querySelectorAll('.b-allow-chip'), function (c) { c.setAttribute('aria-pressed', String(+c.dataset.pct === allowPct)); });
 
     renderList(list);
   }
@@ -352,9 +351,6 @@
   function setAllow(v) { allowPct = cleanRate(v); save(K.allowRate, allowPct); render(); }
   $('allow-form').addEventListener('submit', function (ev) { ev.preventDefault(); setAllow($('f-allow').value); $('f-allow').blur(); });
   $('f-allow').addEventListener('change', function () { setAllow(this.value); });
-  Array.prototype.forEach.call(document.querySelectorAll('.b-allow-chip'), function (c) {
-    c.addEventListener('click', function () { setAllow(c.dataset.pct); });
-  });
 
   $('limit-form').addEventListener('submit', function (ev) {
     ev.preventDefault();

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=59">
+  <link rel="stylesheet" href="style.css?v=60">
 </head>
 <body>
   <header class="topbar">
@@ -148,14 +148,8 @@
             <p class="b-hint b-orb-hint" id="allow-hint">10% of every salary you add goes here, just for you.</p>
             <form id="allow-form" class="b-allow" aria-label="Self allowance percent">
               <label for="f-allow">Set aside</label>
-              <span class="b-allow-input"><input id="f-allow" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="10"><span aria-hidden="true">%</span></span>
+              <span class="b-allow-input"><input id="f-allow" type="number" inputmode="decimal" min="1" max="100" step="0.5" value="10"><span aria-hidden="true">%</span></span>
               <span class="b-allow-of">of each salary</span>
-              <div class="b-allow-chips" role="group" aria-label="Quick picks">
-                <button type="button" class="b-allow-chip" data-pct="5">5%</button>
-                <button type="button" class="b-allow-chip" data-pct="10">10%</button>
-                <button type="button" class="b-allow-chip" data-pct="15">15%</button>
-                <button type="button" class="b-allow-chip" data-pct="20">20%</button>
-              </div>
             </form>
           </section>
 
@@ -219,6 +213,6 @@
 
   <script src="script.js?v=1"></script>
   <script src="notify.js?v=4"></script>
-  <script src="budget.js?v=14"></script>
+  <script src="budget.js?v=15"></script>
 </body>
 </html>

@@ -38,7 +38,7 @@
     var left = r2(income - exp - debt - saved);
 
     // self allowance: the chosen % (Budget page, default 10) of every salary ever added, minus Allowance expenses
-    var allowPct = parseFloat(load('tre-allowance-rate', 10)); if (!isFinite(allowPct)) allowPct = 10;
+    var allowPct = parseFloat(load('tre-allowance-rate', 10)); allowPct = isFinite(allowPct) ? Math.min(100, Math.max(1, allowPct)) : 10;
     var earned = r2(entries.reduce(function (s, e) { return e.type === 'income' && e.category === 'Salary' ? s + (+e.amount || 0) : s; }, 0) * allowPct / 100);
     var spentA = r2(entries.reduce(function (s, e) { return e.type === 'expense' && e.category === 'Allowance' ? s + (+e.amount || 0) : s; }, 0));
 

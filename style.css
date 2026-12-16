@@ -1187,8 +1187,3 @@ html { scroll-behavior: smooth; }
 .b-allow-input input { width: 58px; padding: 9px 4px 9px 8px; border: 0; outline: 0; background: transparent; font: 600 16px "Fraunces", Georgia, serif; color: var(--forest); text-align: right; -moz-appearance: textfield; }
 .b-allow-input input::-webkit-outer-spin-button, .b-allow-input input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .b-allow-input span { font-weight: 600; color: var(--forest); }
-.b-allow-chips { display: flex; justify-content: center; gap: 6px; width: 100%; }
-.b-allow-chip { min-width: 52px; padding: 7px 12px; border: 1.5px solid rgba(46, 107, 44, 0.22); border-radius: 999px; cursor: pointer; font: 600 13px "Inter", sans-serif; color: #1E4424; background: rgba(255, 255, 255, 0.75); transition: background .15s, color .15s; }
-.b-allow-chip:hover { background: #fff; border-color: #2E6B2C; }
-.b-allow-chip[aria-pressed="true"] { color: #fff; background: #2E6B2C; border-color: #2E6B2C; }
-.b-allow-chip:focus-visible { outline: 3px solid rgba(46, 107, 44, 0.4); outline-offset: 2px; }
