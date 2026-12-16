@@ -121,7 +121,33 @@
     return new Promise(function (ok, fail) { var s = document.createElement('script'); s.src = SDK; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
   }
   function isAdmin() { return !!(state.user && state.user.app_metadata && state.user.app_metadata.role === 'admin'); }
-  function markAdmin() { document.documentElement.classList.toggle('is-admin', isAdmin()); }
+  function markAdmin() { document.documentElement.classList.toggle('is-admin', isAdmin()); markMember(!!state.user); }
+
+  /* Members only: signed-out visitors can use the first section of Home and the Leaf form.
+     Goals, Budget and Schedule show a sign-in card instead. */
+  var LOCKED = { 'goals.html': 'Goals', 'budget.html': 'Budget', 'schedule.html': 'Schedule' };
+  var page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  function markMember(on) {
+    var root = document.documentElement;
+    root.classList.toggle('is-signed-in', on);
+    root.classList.toggle('is-locked', !on && !!LOCKED[page]);
+    if (!on && LOCKED[page] && !document.getElementById('members-lock')) {
+      var main = document.querySelector('main');
+      if (main) main.insertAdjacentHTML('beforeend',
+        '<section class="frost members-lock" id="members-lock" aria-labelledby="members-lock-title">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>' +
+        '<h1 id="members-lock-title">Sign in to use <span class="h-script">' + LOCKED[page] + '</span></h1>' +
+        '<p>Create a free account to plan your goals, budget and schedule. Everything you add is saved to your account.</p>' +
+        '<div class="members-lock-btns"><a class="b-btn" href="login.html">Sign in</a><a class="b-btn b-btn-ghost" href="login.html?mode=up">Create account</a></div>' +
+        '</section>');
+    }
+  }
+  // first guess before Supabase answers: a saved session means "probably signed in" (avoids a flash)
+  (function () {
+    var has = false;
+    try { for (var i = 0; i < localStorage.length; i++) if (/^sb-.+-auth-token$/.test(localStorage.key(i))) { has = true; break; } } catch (e) { /* blocked */ }
+    markMember(has);
+  })();
   function done() { state.ready = true; markAdmin(); renderNav(); listeners.splice(0).forEach(function (f) { f(api); }); }
 
   var api = window.TREAuth = {

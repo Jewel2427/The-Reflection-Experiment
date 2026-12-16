@@ -26,6 +26,7 @@
   }
   $('tab-in').addEventListener('click', function () { setMode('in'); });
   $('tab-up').addEventListener('click', function () { setMode('up'); });
+  if (/[?&]mode=up\b/.test(location.search)) setMode('up');
   $('auth-forgot').addEventListener('click', function () { setMode('forgot'); $('a-email').focus(); });
   $('a-eye').addEventListener('click', function () {
     var show = $('a-pass').type === 'password';

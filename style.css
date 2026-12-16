@@ -1301,3 +1301,17 @@ html:not(.is-admin) a[href="tree.html"], html:not(.is-admin) a[href^="tree.html?
 .tree-private-btns .b-btn { text-decoration: none; }
 .tree-private-btns .b-btn[hidden] { display: none; }
 .goals-head[hidden] { display: none; }
+
+/* ===== Members only (signed out: Home's first section + Leaf only) ===== */
+html:not(.is-signed-in) a[href="goals.html"],
+html:not(.is-signed-in) a[href="budget.html"],
+html:not(.is-signed-in) a[href="schedule.html"],
+html:not(.is-signed-in) #dashboard { display: none !important; }
+html.is-locked main > :not(.goals-bg):not(.members-lock) { display: none !important; }
+html:not(.is-locked) .members-lock { display: none; }
+.members-lock { position: relative; z-index: 1; max-width: 480px; margin: 40px auto 0; padding: 34px 28px; text-align: center; }
+.members-lock svg { width: 46px; height: 46px; fill: none; stroke: #2E6B2C; stroke-width: 1.7; stroke-linejoin: round; }
+.members-lock h1 { margin: 8px 0 10px; font-family: "Cormorant Garamond", Georgia, serif; font-weight: 500; font-size: clamp(30px, 6vw, 40px); line-height: 1.1; color: #1B4320; }
+.members-lock p { margin: 0 0 20px; line-height: 1.55; color: #3F5A43; }
+.members-lock-btns { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.members-lock-btns .b-btn { text-decoration: none; }
