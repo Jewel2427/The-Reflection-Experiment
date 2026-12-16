@@ -266,35 +266,49 @@
         default: return k === e.date;
       }
     }
-    if (!events.length) { $('dash-sched').innerHTML = empty('Your schedule is empty. Add your classes, shifts or plans.', 'schedule.html', 'Plan your week'); return; }
+    var COLOR = {}; G.forEach(function (g) { COLOR[g[0]] = g[2]; });
+    var fmtT = function (t) { var mm = toMin(t), hh = Math.floor(mm / 60); return ((hh + 11) % 12 + 1) + ':' + pad(mm % 60) + (hh < 12 ? ' AM' : ' PM'); };
+    var on = function (k) {
+      return events.filter(function (e) { return occurs(e, k); })
+        .sort(function (a, b) { return (b.allDay ? 1 : 0) - (a.allDay ? 1 : 0) || toMin(a.start) - toMin(b.start); });
+    };
+    var view = new Date(Y, M, 1), sel = ymd(today), box = $('dash-sched');
 
-    var mins = { school: 0, work: 0, life: 0, important: 0 }, count = 0, upcomingImportant = [], left = 0;
-    for (var d = 1; d <= daysInMonth; d++) {
-      var k = ymd(new Date(Y, M, d));
-      events.forEach(function (e) {
-        if (!occurs(e, k)) return;
-        count++;
+    function draw() {
+      var vy = view.getFullYear(), vm = view.getMonth();
+      var first = new Date(vy, vm, 1), lead = (first.getDay() + 6) % 7, dim = new Date(vy, vm + 1, 0).getDate();
+      var cells = '';
+      for (var i = 0; i < lead; i++) cells += '<span class="dc-cell is-blank" aria-hidden="true"></span>';
+      for (var d = 1; d <= dim; d++) {
+        var k = ymd(new Date(vy, vm, d)), list = on(k), cls = 'dc-cell';
+        if (k === ymd(today)) cls += ' is-today';
+        if (k === sel) cls += ' is-sel';
+        if (list.length) cls += ' has-items';
+        var dots = list.slice(0, 3).map(function (e) { return '<i style="background:' + COLOR[GROUP[e.cat] || 'life'] + '"></i>'; }).join('');
+        cells += '<button type="button" class="' + cls + '" data-k="' + k + '" aria-pressed="' + (k === sel) + '" aria-label="' +
+          new Date(vy, vm, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ', ' + (list.length ? list.length + (list.length === 1 ? ' item' : ' items') : 'nothing planned') + '">' +
+          '<span>' + d + '</span><span class="dc-dots">' + dots + (list.length > 3 ? '<b>+</b>' : '') + '</span></button>';
+      }
+      var selList = on(sel), selDate = fromKey(sel);
+      var items = selList.length ? '<ul class="dc-list">' + selList.map(function (e) {
         var g = GROUP[e.cat] || 'life';
-        if (!e.allDay) mins[g] += Math.max(0, toMin(e.end) - toMin(e.start));
-        if (d >= dayOfMonth) { left++; if (g === 'important') upcomingImportant.push([k, e]); }
-      });
+        return '<li style="--c:' + COLOR[g] + '"><span class="dc-time">' + (e.allDay ? 'All day' : fmtT(e.start)) + '</span><span class="dc-main"><strong>' + esc(e.title) + '</strong><em>' + (LABEL[e.cat] || '') + (e.note ? ' · ' + esc(e.note) : '') + '</em></span></li>';
+      }).join('') + '</ul>' : '<p class="dc-free">' + (events.length ? 'Nothing planned.' : 'Your schedule is empty.') + ' <a href="schedule.html">Add something <span aria-hidden="true">&rarr;</span></a></p>';
+      box.innerHTML =
+        '<div class="dc-top"><button type="button" class="dc-nav" data-step="-1" aria-label="Previous month">&lsaquo;</button>' +
+        '<strong>' + view.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }) + '</strong>' +
+        '<button type="button" class="dc-nav" data-step="1" aria-label="Next month">&rsaquo;</button></div>' +
+        '<div class="dc-dow" aria-hidden="true"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>' +
+        '<div class="dc-grid">' + cells + '</div>' +
+        '<div class="dc-legend">' + G.map(function (g) { return '<span><i style="background:' + g[2] + '"></i>' + g[1] + '</span>'; }).join('') + '</div>' +
+        '<div class="dc-day"><p class="dc-day-h">' + (sel === ymd(today) ? 'Today, ' : '') + selDate.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + '</p>' + items + '</div>';
     }
-    var totalMin = mins.school + mins.work + mins.life + mins.important;
-    var h = function (n) { var v = Math.round(n / 6) / 10; return (v % 1 ? v : Math.round(v)) + 'h'; };
-    var html = '<div class="ds-top"><div><strong>' + count + '</strong><span>' + (count === 1 ? 'thing' : 'things') + ' planned</span></div>' +
-      '<div><strong>' + h(totalMin) + '</strong><span>scheduled</span></div><div><strong>' + left + '</strong><span>still ahead</span></div></div>';
-    html += '<p class="dash-mini-l">Hours by type</p><ul class="ds-bars">' + G.map(function (g) {
-      var w = totalMin ? Math.round(mins[g[0]] / totalMin * 100) : 0;
-      return '<li><span class="ds-name"><i style="background:' + g[2] + '"></i>' + g[1] + '</span><span class="ds-track"><span style="width:' + w + '%;background:' + g[2] + '"></span></span><strong>' + h(mins[g[0]]) + '</strong></li>';
-    }).join('') + '</ul>';
-    if (upcomingImportant.length) {
-      html += '<p class="dash-mini-l">Coming up</p><ul class="ds-up">' + upcomingImportant.slice(0, 3).map(function (x) {
-        var dt = fromKey(x[0]);
-        return '<li><span>' + dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }) + '</span><strong>' + esc(x[1].title) + '</strong><em>' + (LABEL[x[1].cat] || '') + '</em></li>';
-      }).join('') + '</ul>';
-    } else {
-      html += '<p class="dash-foot">No exams, deadlines or appointments left this month.</p>';
-    }
-    $('dash-sched').innerHTML = html;
+    box.addEventListener('click', function (ev) {
+      var nav = ev.target.closest('[data-step]');
+      if (nav) { view = new Date(view.getFullYear(), view.getMonth() + (+nav.dataset.step), 1); draw(); return; }
+      var c = ev.target.closest('[data-k]');
+      if (c) { sel = c.dataset.k; draw(); var b = box.querySelector('[data-k="' + sel + '"]'); if (b) b.focus({ preventScroll: true }); }
+    });
+    draw();
   })();
 })();
