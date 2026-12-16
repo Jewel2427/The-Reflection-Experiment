@@ -49,3 +49,38 @@ Never put these values in any file that goes to GitHub. For local testing, copy
 (money left, money in/out, top spending, self allowance, savings rate, a donut chart for this month only and a 6-month money in vs money out graph (gap shaded left over / overspent); 
 a checklist of goals for the year (saved as `tre-year-goals-YYYY`);
 schedule items, hours by type, upcoming exams/deadlines/appointments). Nothing is sent anywhere.
+
+## Accounts (sign in / create account)
+
+Sign-in uses [Supabase](https://supabase.com) (free plan). When someone is signed in, everything the site saves
+(budget, goals, schedule, allowance %, and so on: the `tre-` keys in the browser) is copied to their account and
+loaded on any device they sign in from. Signing out removes the data from that device. Without the settings
+below, the site still works and saves on the device only (the sign-in page says accounts aren't switched on).
+
+Pages and files: `login.html` + `login.js` (sign in, create account, forgot / new password), `auth.js` (nav
+button, account menu, sync), `netlify/functions/auth-config.mjs` (hands the browser the URL and public key).
+
+### One-time setup
+
+1. Create a project at supabase.com.
+2. In **SQL Editor**, run:
+
+   ```sql
+   create table public.user_data (
+     user_id uuid primary key references auth.users on delete cascade,
+     data jsonb not null default '{}'::jsonb,
+     updated_at timestamptz not null default now()
+   );
+   alter table public.user_data enable row level security;
+   create policy "read own data"   on public.user_data for select using (auth.uid() = user_id);
+   create policy "insert own data" on public.user_data for insert with check (auth.uid() = user_id);
+   create policy "update own data" on public.user_data for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+   ```
+
+3. **Authentication > URL Configuration**: set *Site URL* to your Netlify address and add
+   `https://YOUR-SITE.netlify.app/login.html` to *Redirect URLs* (used by confirmation and reset emails).
+4. **Project Settings > API**: copy the *Project URL* and the *anon public* key. Never use the `service_role` key.
+5. In Netlify: **Site configuration > Environment variables**, add `SUPABASE_URL` and `SUPABASE_ANON_KEY`, then redeploy.
+
+For testing on localhost without Netlify, put the same two values in `auth-config.local.json`
+(`{"url": "...", "key": "..."}`). That file is git-ignored.

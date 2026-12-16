@@ -7,3 +7,6 @@
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# Local-only sign-in settings (Supabase URL + anon key) for testing on localhost
+auth-config.local.json
