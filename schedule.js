@@ -4,7 +4,7 @@
   const KEY = 'tre-schedule';
   const LEAF_SVG = '<svg class="sp-leaf" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19l7-7"/></svg>';
   const KINDS = { event: 'Event', task: 'Task', appointment: 'Appointment' };
-  const KIND_COLOR = { event: '#2E6B2C', task: '#D9773F', appointment: '#8C4A72' };
+  const KIND_COLOR = { event: '#E0A92A', task: '#2E6B2C', appointment: '#93B83A' }; // yellow, green, yellow-green
   // items saved before "Type" existed: guess from their old category
   const kindOf = (e) => (KINDS[e.kind] ? e.kind : e.cat === 'appointment' ? 'appointment' : ['task', 'assignment', 'deadline'].includes(e.cat) ? 'task' : 'event');
   const colorOf = (e) => KIND_COLOR[kindOf(e)];
