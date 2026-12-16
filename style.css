@@ -1404,3 +1404,16 @@ html:not(.is-locked) .members-lock { display: none; }
 .sp-leafbtn input:checked + span { border-color: #C9A227; background: radial-gradient(circle at 35% 30%, #FFF3C4, #F2CF5B 60%, #D9A92B); box-shadow: 0 6px 16px -6px rgba(184, 134, 11, 0.75); }
 .sp-leafbtn input:checked + span svg { fill: #FFF8DC; stroke: #8A6205; transform: rotate(-12deg) scale(1.05); }
 .sp-leafbtn input:focus-visible + span { outline: 3px solid #E3B53B; outline-offset: 2px; }
+
+/* ===== Philippine holidays: red dates ===== */
+.sp-mcell.is-holiday .sp-mnum, .sp-wh.is-holiday strong, .dc-cell.is-holiday > span:first-child { color: #C62828; font-weight: 700; }
+.sp-mcell.is-today.is-holiday .sp-mnum, .sp-wh.is-today.is-holiday strong { color: #fff; background: #C62828; }
+.sp-mcell.is-gold.is-holiday .sp-mnum, .sp-wh.is-gold.is-holiday strong, .dc-cell.is-gold.is-holiday > span:first-child { color: #B71C1C; }
+.dc-cell.is-sel.is-holiday > span:first-child { color: #FFD0CC; }
+.dc-cell.is-holiday { background: rgba(255, 236, 234, 0.8); }
+.dc-cell.is-holiday.is-sel { background: linear-gradient(160deg, #2E7D32, #14381C); }
+.sp-hol { display: block; overflow: hidden; margin: 1px 0 2px; font-size: 10.5px; font-weight: 600; font-style: normal; line-height: 1.2; color: #C62828; white-space: nowrap; text-overflow: ellipsis; }
+.sp-wh .sp-hol { max-width: 100%; padding: 0 4px; text-align: center; }
+.sp-mday-h .sp-hol { display: inline; margin: 0; font-size: 12px; }
+.sp-hol-badge { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 999px; vertical-align: 2px; font-family: "Inter", sans-serif; font-size: 12px; font-weight: 600; font-style: normal; color: #B71C1C; background: #FDE3E1; }
+.sp-legend-hol b { margin-right: 4px; font-size: 11px; font-weight: 800; color: #C62828; }

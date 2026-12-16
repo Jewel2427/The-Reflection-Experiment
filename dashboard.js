@@ -313,9 +313,11 @@
         if (k === sel) cls += ' is-sel';
         if (list.length) cls += ' has-items';
         if (list.some(function (e) { return e.important; })) cls += ' is-gold';
+        var hol = window.TREHolidays ? TREHolidays.name(k) : '';
+        if (hol) cls += ' is-holiday';
         var dots = list.slice(0, 3).map(function (e) { return '<i style="background:' + KIND[kindOf(e)][1] + '"></i>'; }).join('');
         cells += '<button type="button" class="' + cls + '" data-k="' + k + '" aria-pressed="' + (k === sel) + '" aria-label="' +
-          new Date(vy, vm, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ', ' + (list.length ? list.length + (list.length === 1 ? ' item' : ' items') : 'nothing planned') + (cls.indexOf('is-gold') > -1 ? ', important day' : '') + '">' +
+          new Date(vy, vm, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ', ' + (list.length ? list.length + (list.length === 1 ? ' item' : ' items') : 'nothing planned') + (cls.indexOf('is-gold') > -1 ? ', important day' : '') + (hol ? ', holiday: ' + esc(hol) : '') + '"' + (hol ? ' title="' + esc(hol) + '"' : '') + '>' +
           '<span>' + d + '</span><span class="dc-dots">' + dots + (list.length > 3 ? '<b>+</b>' : '') + '</span></button>';
       }
       var selList = on(sel), selDate = fromKey(sel);
@@ -329,15 +331,16 @@
         '<button type="button" class="dc-nav" data-step="1" aria-label="Next month">&rsaquo;</button></div>' +
         '<div class="dc-dow" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>' +
         '<div class="dc-grid">' + cells + '</div>' +
-        '<div class="dc-legend">' + Object.keys(KIND).map(function (k) { return '<span><i style="background:' + KIND[k][1] + '"></i>' + KIND[k][0] + '</span>'; }).join('') + '<span class="dc-legend-gold"><b aria-hidden="true"></b>Important</span>' + '</div>' +
-        '<div class="dc-day"><p class="dc-day-h">' + (sel === ymd(today) ? 'Today, ' : '') + selDate.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + '</p>' + items + '</div>';
+        '<div class="dc-legend">' + Object.keys(KIND).map(function (k) { return '<span><i style="background:' + KIND[k][1] + '"></i>' + KIND[k][0] + '</span>'; }).join('') + '<span class="dc-legend-gold"><b aria-hidden="true"></b>Important</span>' + '<span class="sp-legend-hol"><b aria-hidden="true">25</b>Holiday</span>' + '</div>' +
+        '<div class="dc-day"><p class="dc-day-h">' + (sel === ymd(today) ? 'Today, ' : '') + selDate.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + (window.TREHolidays && TREHolidays.name(sel) ? ' <span class="sp-hol-badge">' + esc(TREHolidays.name(sel)) + '</span>' : '') + '</p>' + items + '</div>';
     }
     box.addEventListener('click', function (ev) {
       var nav = ev.target.closest('[data-step]');
-      if (nav) { view = new Date(view.getFullYear(), view.getMonth() + (+nav.dataset.step), 1); draw(); return; }
+      if (nav) { view = new Date(view.getFullYear(), view.getMonth() + (+nav.dataset.step), 1); draw(); if (window.TREHolidays) TREHolidays.need([view.getFullYear()], draw); return; }
       var c = ev.target.closest('[data-k]');
       if (c) { sel = c.dataset.k; draw(); var b = box.querySelector('[data-k="' + sel + '"]'); if (b) b.focus({ preventScroll: true }); }
     });
     draw();
+    if (window.TREHolidays) TREHolidays.need([Y - 1, Y, Y + 1], draw); // Philippine holidays in red
   })();
 })();

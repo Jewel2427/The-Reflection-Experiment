@@ -60,6 +60,7 @@
   }
   const eventsOn = (k) => events.filter((e) => occursOn(e, k))
     .sort((a, b) => (b.allDay - a.allDay) || toMin(a.start) - toMin(b.start));
+  const holiday = (k) => (window.TREHolidays ? TREHolidays.name(k) : ''); // Philippine holiday name or ''
   const isGoldDay = (k) => events.some((e) => e.important && occursOn(e, k)); // golden leaf = important day
 
   // ---------- views ----------
@@ -86,8 +87,8 @@
     if (isMobile()) { // stacked day lists on small screens
       $('sp-view').innerHTML = `<div class="sp-mweek">${days.map((d) => {
         const k = keyOf(d), list = eventsOn(k);
-        return `<div class="sp-mday${k === today ? ' is-today' : ''}${isGoldDay(k) ? ' is-gold' : ''}"><button type="button" class="sp-mday-h" data-add="${k}">
-          <span>${d.toLocaleDateString('en-US', { weekday: 'long' })}</span><small>${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small><i aria-hidden="true">+</i></button>
+        return `<div class="sp-mday${k === today ? ' is-today' : ''}${isGoldDay(k) ? ' is-gold' : ''}${holiday(k) ? ' is-holiday' : ''}"><button type="button" class="sp-mday-h" data-add="${k}">
+          <span>${d.toLocaleDateString('en-US', { weekday: 'long' })}</span><small>${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small>${holiday(k) ? `<em class="sp-hol">${esc(holiday(k))}</em>` : ''}<i aria-hidden="true">+</i></button>
           ${list.length ? `<ul class="sp-agenda">${list.map((e) => agendaItem(e, k)).join('')}</ul>` : '<p class="sp-free">Free</p>'}</div>`;
       }).join('')}</div>`;
       return;
@@ -106,7 +107,7 @@
 
     const head = days.map((d) => {
       const k = keyOf(d);
-      return `<div class="sp-wh${k === today ? ' is-today' : ''}${isGoldDay(k) ? ' is-gold' : ''}"><span>${d.toLocaleDateString('en-US', { weekday: 'short' })}</span><strong>${d.getDate()}</strong></div>`;
+      return `<div class="sp-wh${k === today ? ' is-today' : ''}${isGoldDay(k) ? ' is-gold' : ''}${holiday(k) ? ' is-holiday' : ''}"${holiday(k) ? ` title="${esc(holiday(k))}"` : ''}><span>${d.toLocaleDateString('en-US', { weekday: 'short' })}</span><strong>${d.getDate()}</strong>${holiday(k) ? `<em class="sp-hol">${esc(holiday(k))}</em>` : ''}</div>`;
     }).join('');
     const allDay = days.map((d) => {
       const k = keyOf(d), list = eventsOn(k).filter((e) => e.allDay);
@@ -161,10 +162,12 @@
       if (k === today) cls.push('is-today');
       if (k === selected) cls.push('is-sel');
       if (isGoldDay(k)) cls.push('is-gold');
+      const hol = holiday(k);
+      if (hol) cls.push('is-holiday');
       const items = list.slice(0, 3).map((e) => `<span class="sp-mchip" style="--c:${colorOf(e)}">${e.allDay ? '' : fmtT(e.start).replace(':00', '').replace(' ', '').toLowerCase() + ' '}${esc(e.title)}</span>`).join('');
       const dots = list.slice(0, 4).map((e) => `<i style="--c:${colorOf(e)}"></i>`).join('');
-      cells += `<button type="button" class="${cls.join(' ')}" data-sel="${k}" aria-label="${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${list.length} ${list.length === 1 ? 'item' : 'items'}${isGoldDay(k) ? ', important day' : ''}">
-        <span class="sp-mnum">${d.getDate()}</span><span class="sp-mitems">${items}${list.length > 3 ? `<span class="sp-more">+${list.length - 3} more</span>` : ''}</span><span class="sp-dots">${dots}</span></button>`;
+      cells += `<button type="button" class="${cls.join(' ')}" data-sel="${k}" aria-label="${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${list.length} ${list.length === 1 ? 'item' : 'items'}${isGoldDay(k) ? ', important day' : ''}${hol ? ', holiday: ' + esc(hol) : ''}"${hol ? ` title="${esc(hol)}"` : ''}>
+        <span class="sp-mnum">${d.getDate()}</span>${hol ? `<span class="sp-hol">${esc(hol)}</span>` : ''}<span class="sp-mitems">${items}${list.length > 3 ? `<span class="sp-more">+${list.length - 3} more</span>` : ''}</span><span class="sp-dots">${dots}</span></button>`;
     }
     $('sp-view').innerHTML = `<div class="sp-month"><div class="sp-mdow">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => `<span>${d}</span>`).join('')}</div><div class="sp-mgrid">${cells}</div></div>`;
   }
@@ -174,7 +177,8 @@
     if (view !== 'month') { box.hidden = true; return; }
     box.hidden = false;
     const list = eventsOn(selected);
-    $('sp-day-title').innerHTML = `${fromKey(selected).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} <button type="button" class="b-link" data-add="${selected}">+ Add</button>`;
+    const hol = holiday(selected);
+    $('sp-day-title').innerHTML = `${fromKey(selected).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${hol ? ` <span class="sp-hol-badge">${esc(hol)}</span>` : ''} <button type="button" class="b-link" data-add="${selected}">+ Add</button>`;
     $('sp-day-list').innerHTML = list.length ? list.map((e) => agendaItem(e, selected)).join('') : '<li class="sp-free">Nothing planned. Enjoy the free time!</li>';
   }
 
@@ -202,12 +206,14 @@
     $('sp-next').setAttribute('aria-label', view === 'week' ? 'Next week' : 'Next month');
     view === 'week' ? drawWeek() : drawMonth();
     drawDay(); drawSide();
+    // Philippine holidays for the years on screen (redraws once when they arrive)
+    if (window.TREHolidays) { const y = cursor.getFullYear(); TREHolidays.need([y - 1, y, y + 1], draw); }
   }
 
   // ---------- form ----------
   const form = $('sp-form');
   $('sp-legend').innerHTML = Object.keys(KINDS).map((t) => `<span><i style="background:${KIND_COLOR[t]}"></i>${KINDS[t]}</span>`).join('') +
-    `<span class="sp-legend-gold"><b aria-hidden="true"></b>Important day</span>`;
+    `<span class="sp-legend-gold"><b aria-hidden="true"></b>Important day</span><span class="sp-legend-hol"><b aria-hidden="true">25</b>Holiday</span>`;
 
   function syncForm() {
     const kind = form.kind.value || 'event';
