@@ -9,6 +9,8 @@
   var TABLE = 'user_data';
   var state = { client: null, user: null, ready: false, pushTimer: null, applying: false };
   var listeners = [];
+  // "goals.html", "/goals" and "/goals/" all mean the Goals page (Netlify serves short addresses too)
+  function pageName() { return ((location.pathname.replace(/\/+$/, '').split('/').pop()) || 'index').toLowerCase().replace(/\.html$/, ''); }
 
   function syncKeys() {
     var out = {};
@@ -71,7 +73,7 @@
     var u = state.user;
     document.querySelectorAll('.acct-nav, .acct-menu').forEach(function (n) { n.remove(); });
     var nav = document.querySelector('.topbar .nav'), panel = document.getElementById('menu-panel');
-    var here = location.pathname.split('/').pop() === 'login.html';
+    var here = pageName() === 'login';
     if (!u) {
       if (nav) nav.insertAdjacentHTML('beforeend', '<a class="nav-link acct-nav acct-signin' + (here ? ' is-active' : '') + '" href="login.html">Sign in</a>');
       if (panel) panel.insertAdjacentHTML('afterbegin', '<a class="acct-menu" href="login.html">Sign in / Create account</a>');
@@ -83,7 +85,7 @@
       : '<span class="acct-av">' + esc(initials(u)) + '</span>';
     // profile lives in the side menu: photo, name, email -> My profile
     if (panel) panel.insertAdjacentHTML('afterbegin',
-      '<a class="acct-menu acct-card' + (location.pathname.split('/').pop() === 'profile.html' ? ' is-here' : '') + '" href="profile.html">' +
+      '<a class="acct-menu acct-card' + (pageName() === 'profile' ? ' is-here' : '') + '" href="profile.html">' +
       '<span class="acct-card-pic">' + pic + '</span>' +
       '<span class="acct-card-txt"><strong>' + esc(name) + '</strong><span>' + esc(u.email) + '</span><em>My profile &rsaquo;</em></span></a>');
     if (panel) panel.insertAdjacentHTML('beforeend', '<button type="button" class="acct-menu acct-out">Sign out</button>');
@@ -115,8 +117,8 @@
 
   /* Members only: signed-out visitors can use the first section of Home and the Leaf form.
      Goals, Budget and Schedule show a sign-in card instead. */
-  var LOCKED = { 'goals.html': 'Goals', 'budget.html': 'Budget', 'schedule.html': 'Schedule' };
-  var page = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  var LOCKED = { goals: 'Goals', budget: 'Budget', schedule: 'Schedule' };
+  var page = pageName();
   function markMember(on) {
     var root = document.documentElement;
     root.classList.toggle('is-signed-in', on);

@@ -3,6 +3,10 @@
   publish = "."
   functions = "netlify/functions"
 
+# keep links exactly as written (no "goals.html" -> "/goals" rewriting)
+[build.processing.html]
+  pretty_urls = false
+
 [[headers]]
   for = "/tree.html"
   [headers.values]

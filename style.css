@@ -1291,7 +1291,7 @@ html { scroll-behavior: smooth; }
 @media (max-width: 560px) { .prof-hero { flex-direction: column; text-align: center; padding: 24px 18px; } .prof-av { width: 112px; height: 112px; } .prof-card { padding: 20px 18px; } }
 
 /* ===== Tree: admins only ===== */
-html:not(.is-admin) a[href="tree.html"], html:not(.is-admin) a[href^="tree.html?"] { display: none !important; }
+html:not(.is-admin) a[href$="tree.html"], html:not(.is-admin) a[href$="/tree"], html:not(.is-admin) a[href*="tree.html?"], html:not(.is-admin) a[href*="/tree?"] { display: none !important; }
 .tree-private { max-width: 460px; margin: 0 auto; padding: 32px 28px; text-align: center; }
 .tree-private[hidden], .tree-card[hidden] { display: none; }
 .tree-private svg { width: 44px; height: 44px; fill: none; stroke: #2E6B2C; stroke-width: 1.7; stroke-linejoin: round; }
@@ -1303,9 +1303,9 @@ html:not(.is-admin) a[href="tree.html"], html:not(.is-admin) a[href^="tree.html?
 .goals-head[hidden] { display: none; }
 
 /* ===== Members only (signed out: Home's first section + Leaf only) ===== */
-html:not(.is-signed-in) a[href="goals.html"],
-html:not(.is-signed-in) a[href="budget.html"],
-html:not(.is-signed-in) a[href="schedule.html"],
+html:not(.is-signed-in) a[href$="goals.html"], html:not(.is-signed-in) a[href$="/goals"],
+html:not(.is-signed-in) a[href$="budget.html"], html:not(.is-signed-in) a[href$="/budget"],
+html:not(.is-signed-in) a[href$="schedule.html"], html:not(.is-signed-in) a[href$="/schedule"],
 html:not(.is-signed-in) #dashboard { display: none !important; }
 html.is-locked main > :not(.goals-bg):not(.members-lock) { display: none !important; }
 html:not(.is-locked) .members-lock { display: none; }
