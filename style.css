@@ -1434,3 +1434,6 @@ html:not(.is-admin) .admin-only { display: none !important; }
 .b-orb-gold .b-orb-pill { padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .b-orb-gold .b-orb-text span, .b-orb-gold .b-orb-text strong { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 10px rgba(255, 250, 230, 0.9); }
 .b-orb-gold .b-orb-text strong { font-size: 30px; }
+/* Self Allowance orb: no white tile either */
+.b-orb .b-orb-pill { padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.b-orb:not(.b-orb-gold) .b-orb-text span, .b-orb:not(.b-orb-gold) .b-orb-text strong { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 10px rgba(240, 247, 236, 0.95); }
