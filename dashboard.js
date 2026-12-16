@@ -271,7 +271,7 @@
   /* ---------- Schedule (same repeat rules as schedule.js) ---------- */
   (function schedule() {
     var events = load('tre-schedule', []); if (!Array.isArray(events)) events = [];
-    var KIND = { event: ['Event', '#E0A92A'], task: ['Task', '#2E6B2C'], appointment: ['Appointment', '#93B83A'] };
+    var KIND = { event: ['Event', '#E0A92A'], task: ['Task', '#3A92B8'], appointment: ['Appointment', '#93B83A'] };
     // same optional details as the Schedule page
     function extra(e) {
       var k = kindOf(e);

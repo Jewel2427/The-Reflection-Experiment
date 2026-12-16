@@ -1390,3 +1390,4 @@ html:not(.is-locked) .members-lock { display: none; }
 .sp-kind { color: #6B4E05; background: #FBEDC4; }
 .sp-kind-task { color: #fff; background: #2E6B2C; }
 .sp-kind-appointment { color: #3E5410; background: #E4EFC2; }
+.sp-kind-task { color: #fff; background: #2F7DA0; } /* Task = blue */
