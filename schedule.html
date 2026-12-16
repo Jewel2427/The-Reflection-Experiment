@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=39">
+  <link rel="stylesheet" href="style.css?v=40">
 </head>
 <body>
   <header class="topbar">
@@ -46,58 +46,80 @@
 
     <div class="sched-wrap">
       <div class="goals-head">
-        <p class="goals-date">Let's talk</p>
-        <h1>Book a <span class="h-script">Schedule</span></h1>
-        <p class="goals-lead">Pick a date and a time that works for you, then add your details. We'll confirm your booking by email.</p>
+        <p class="goals-date" id="sp-today">Today</p>
+        <h1>My <span class="h-script">Schedule</span></h1>
+        <p class="goals-lead">Plan your classes, shifts, study time and everything in between. Set things to repeat each week, and see your whole week at a glance.</p>
       </div>
 
-      <section class="frost sched-card" id="sched-card" aria-label="Booking calendar">
-        <div class="sched-grid">
-          <div class="sched-cal">
-            <div class="sched-cal-top">
-              <button type="button" class="sched-nav" id="cal-prev" aria-label="Previous month">&lsaquo;</button>
-              <h2 class="b-title" id="cal-label">Month</h2>
-              <button type="button" class="sched-nav" id="cal-next" aria-label="Next month">&rsaquo;</button>
-            </div>
-            <div class="sched-dow" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
-            <div class="sched-days" id="cal-days" role="grid" aria-labelledby="cal-label"></div>
-            <p class="sched-tz" id="sched-tz"></p>
+      <section class="frost sp-card" aria-label="Schedule calendar">
+        <div class="sp-bar">
+          <div class="sp-nav">
+            <button type="button" class="sched-nav" id="sp-prev" aria-label="Previous">&lsaquo;</button>
+            <h2 class="b-title" id="sp-label" aria-live="polite">This week</h2>
+            <button type="button" class="sched-nav" id="sp-next" aria-label="Next">&rsaquo;</button>
+            <button type="button" class="b-link sp-today-btn" id="sp-go-today">Today</button>
           </div>
-
-          <div class="sched-side">
-            <h2 class="b-title" id="slot-title">Pick a date</h2>
-            <p class="sched-hint" id="slot-hint">Choose a day on the calendar to see the open times.</p>
-            <div class="sched-slots" id="slots" role="radiogroup" aria-labelledby="slot-title"></div>
-
-            <form class="b-form sched-form" id="sched-form" name="schedule" method="POST" data-netlify="true" netlify-honeypot="bot-field" autocomplete="on" hidden>
-              <input type="hidden" name="form-name" value="schedule">
-              <input type="hidden" name="date" id="f-date">
-              <input type="hidden" name="time" id="f-time">
-              <p class="sr-only"><label>Leave this empty <input name="bot-field" tabindex="-1"></label></p>
-              <p class="sched-picked b-field-wide" id="picked"></p>
-              <label class="b-field">First name<input name="first_name" required maxlength="60" autocomplete="given-name"></label>
-              <label class="b-field">Last name<input name="last_name" required maxlength="60" autocomplete="family-name"></label>
-              <label class="b-field b-field-wide">Email<input type="email" name="email" required maxlength="120" autocomplete="email"></label>
-              <label class="b-field b-field-wide"><span>Phone <em>(optional)</em></span><input type="tel" name="phone" maxlength="30" autocomplete="tel"></label>
-              <label class="b-field b-field-wide"><span>What would you like to talk about? <em>(optional)</em></span><textarea name="note" rows="3" maxlength="600"></textarea></label>
-              <button class="b-btn b-field-wide" type="submit" id="sched-submit">Book this time</button>
-              <p class="b-form-msg" id="sched-msg" role="status"></p>
-            </form>
+          <div class="sp-bar-right">
+            <div class="b-types sp-views" role="radiogroup" aria-label="View">
+              <button type="button" role="radio" data-view="week" aria-checked="true">Week</button>
+              <button type="button" role="radio" data-view="month" aria-checked="false">Month</button>
+            </div>
+            <button type="button" class="b-btn b-btn-sm sp-add-btn" id="sp-add">+ Add</button>
           </div>
         </div>
-
-        <div class="sched-done" id="sched-done" hidden>
-          <span class="sched-done-icon" aria-hidden="true">&#10003;</span>
-          <h2 class="b-title">You're booked!</h2>
-          <p id="done-text"></p>
-          <button type="button" class="b-btn" id="book-again">Book another time</button>
+        <div class="sp-legend" id="sp-legend"></div>
+        <div id="sp-view"></div>
+        <div class="sp-day" id="sp-day" hidden>
+          <h3 class="sp-day-title" id="sp-day-title"></h3>
+          <ul class="sp-agenda" id="sp-day-list"></ul>
         </div>
       </section>
+
+      <div class="b-grid sp-grid">
+        <section class="frost b-card" id="sp-form-card" aria-labelledby="sp-form-title">
+          <h2 class="b-title" id="sp-form-title">Add to your schedule</h2>
+          <form class="b-form" id="sp-form" autocomplete="off">
+            <label class="b-field b-field-wide">What is it?<input name="title" required maxlength="80" placeholder="e.g. Math 101, Morning shift, Gym"></label>
+            <label class="b-field">Type<select name="cat" id="sp-cat"></select></label>
+            <label class="b-field">Date<input type="date" name="date" required></label>
+            <label class="b-field">Starts<input type="time" name="start" value="09:00" step="300"></label>
+            <label class="b-field">Ends<input type="time" name="end" value="10:00" step="300"></label>
+            <label class="sp-check b-field-wide"><input type="checkbox" name="allDay"> All day</label>
+            <label class="b-field">Repeats<select name="repeat">
+              <option value="none">Does not repeat</option>
+              <option value="daily">Every day</option>
+              <option value="weekdays">Every weekday (Mon to Fri)</option>
+              <option value="weekly">Every week</option>
+              <option value="biweekly">Every 2 weeks</option>
+              <option value="monthly">Every month</option>
+            </select></label>
+            <label class="b-field" id="sp-until-wrap" hidden><span>Until <em>(optional)</em></span><input type="date" name="until"></label>
+            <label class="b-field b-field-wide"><span>Where / notes <em>(optional)</em></span><input name="note" maxlength="140" placeholder="Room 204, Zoom link, bring ID..."></label>
+            <p class="sp-warn b-field-wide" id="sp-warn" role="status" hidden></p>
+            <div class="sp-actions b-field-wide">
+              <button class="b-btn" type="submit" id="sp-save">Add to schedule</button>
+              <button class="b-link" type="button" id="sp-cancel" hidden>Cancel</button>
+              <span class="sp-del" id="sp-del-wrap" hidden>
+                <button class="b-link sp-danger" type="button" id="sp-del-one">Delete this day only</button>
+                <button class="b-link sp-danger" type="button" id="sp-del-all">Delete</button>
+              </span>
+            </div>
+            <p class="b-form-msg" id="sp-msg" role="status"></p>
+          </form>
+        </section>
+
+        <section class="frost b-card" aria-labelledby="sp-next-title">
+          <h2 class="b-title" id="sp-next-title">Up next</h2>
+          <div class="sp-stats" id="sp-stats"></div>
+          <ul class="sp-agenda" id="sp-upnext"></ul>
+          <p class="sp-note">Your schedule is saved on this device only.</p>
+        </section>
+      </div>
     </div>
   </main>
 
   <script src="script.js?v=1"></script>
   <script src="notify.js?v=4"></script>
-  <script src="schedule.js?v=2"></script>
+  <script src="schedule.js?v=4"></script>
 </body>
 </html>

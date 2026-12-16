@@ -35,9 +35,10 @@ Never put these values in any file that goes to GitHub. For local testing, copy
 **Preview without a key:** on `http://localhost`, add `?demo` to any page address
 (for example `tree.html?demo`) to see sample names.
 
-## Schedule (booking calendar)
+## Schedule (personal planner)
 
-`schedule.html` + `schedule.js`: visitors pick a date and an hourly time (Philippine time), add their name, email and an optional note, and send it.
-Bookings are sent with **Netlify Forms** (form name `schedule`). After the first deploy, open Netlify > Forms to see them and turn on email notifications.
-Change the open days, hours, meeting length and how far ahead people can book at the top of `schedule.js`.
-Note: a booked time is only greyed out on the visitor's own device, so two people could pick the same time; confirm each booking by email.
+`schedule.html` + `schedule.js`: a weekly / monthly planner for students and workers.
+- Add classes, shifts, study time, meetings, exams, deadlines and personal plans (grouped as School, Work, Life and Important).
+- Repeat options: every day, weekdays, every week, every 2 weeks or every month, with an optional end date. A single day of a repeat can be removed.
+- Week view (time grid; a day-by-day list on phones), Month view with a day list, overlap warnings, "Up next" and hours planned this week.
+- Saved in the browser only (localStorage `tre-schedule`), like Goals and Budget.

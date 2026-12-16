@@ -1,165 +1,347 @@
-// Schedule: visitors pick a date and a time, add their details, and send a booking.
-// Bookings are sent with Netlify Forms (form name "schedule"), so they show up in
-// Netlify > Forms and can be emailed to you. Times are in Philippine time (UTC+8).
+// My Schedule: a personal planner for students and workers.
+// Everything is saved in this browser only (localStorage "tre-schedule"), like Goals and Budget.
 (function () {
-  // ---- Settings: change these to match when you are free ----
-  const HOURS = { start: 9, end: 17 };   // first slot 9:00 AM, last slot starts 4:00 PM
-  const SLOT_MIN = 60;                    // length of each meeting, in minutes
-  const OPEN_DAYS = [1, 2, 3, 4, 5, 6];   // 0 Sun, 1 Mon ... 6 Sat
-  const DAYS_AHEAD = 60;                  // how far ahead people can book
-  const MIN_NOTICE_HRS = 2;               // no bookings less than 2 hours away
-  const TZ = 'Asia/Manila', TZ_OFFSET = 8, TZ_NAME = 'Philippine time';
-  // -----------------------------------------------------------
+  const KEY = 'tre-schedule';
+  const GROUPS = {
+    school: { name: 'School', color: '#3a78c2' },
+    work: { name: 'Work', color: '#d99a2b' },
+    life: { name: 'Life', color: '#2f7a3a' },
+    important: { name: 'Important', color: '#b0457f' },
+  };
+  const CATS = [
+    ['class', 'Class', 'school'], ['study', 'Study time', 'school'], ['assignment', 'Assignment', 'school'],
+    ['shift', 'Work shift', 'work'], ['meeting', 'Meeting', 'work'], ['task', 'Work task', 'work'],
+    ['personal', 'Personal', 'life'], ['exercise', 'Exercise', 'life'], ['rest', 'Rest / family', 'life'],
+    ['exam', 'Exam', 'important'], ['deadline', 'Deadline', 'important'], ['appointment', 'Appointment', 'important'],
+  ];
+  const CAT = Object.fromEntries(CATS.map(([id, name, g]) => [id, { name, group: g, color: GROUPS[g].color }]));
+  const REPEAT_LABEL = { daily: 'Every day', weekdays: 'Weekdays', weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly' };
+  const HOUR_PX = 48;
 
   const $ = (id) => document.getElementById(id);
-  const daysEl = $('cal-days'), slotsEl = $('slots'), form = $('sched-form');
-  const MINE = 'tre-bookings';
-  const localHost = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = (n) => String(n).padStart(2, '0');
+  const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const fromKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const dayNum = (k) => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d) / 864e5; };
+  const mondayOf = (d) => addDays(d, -((d.getDay() + 6) % 7));
+  const toMin = (t) => { const [h, m] = (t || '0:0').split(':').map(Number); return h * 60 + m; };
+  const fmtT = (t) => { const m = toMin(t), h = Math.floor(m / 60); return `${((h + 11) % 12) + 1}:${pad(m % 60)} ${h < 12 ? 'AM' : 'PM'}`; };
+  const fmtRange = (e) => (e.allDay ? 'All day' : `${fmtT(e.start)} – ${fmtT(e.end)}`);
+  const isMobile = () => window.matchMedia('(max-width: 760px)').matches;
 
-  // "Today" in the Philippines, as y/m/d numbers
-  const phParts = (date) => {
-    const p = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(date);
-    const g = (t) => +p.find((x) => x.type === t).value;
-    return { y: g('year'), m: g('month') - 1, d: g('day') };
-  };
-  const today = phParts(new Date());
-  const dayKey = (y, m, d) => `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-  const slotTime = (y, m, d, mins) => new Date(Date.UTC(y, m, d, 0, mins) - TZ_OFFSET * 3600e3);
-  const lastDay = new Date(Date.UTC(today.y, today.m, today.d + DAYS_AHEAD));
+  let events = load();
+  let view = localStorage.getItem(KEY + '-view') === 'month' ? 'month' : 'week';
+  let cursor = new Date(); cursor.setHours(0, 0, 0, 0);
+  let selected = keyOf(cursor);
+  let editing = null; // { id, day }
 
-  let view = { y: today.y, m: today.m };
-  let pick = { day: null, mins: null };
+  function load() { try { const v = JSON.parse(localStorage.getItem(KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; } }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(events)); } catch (e) {} }
 
-  const mine = () => { try { return JSON.parse(localStorage.getItem(MINE)) || []; } catch (e) { return []; } };
-  const fmtTime = (mins) => {
-    const h = Math.floor(mins / 60), mm = mins % 60;
-    return `${((h + 11) % 12) + 1}:${String(mm).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
-  };
-  const fmtDay = (key) => {
-    const [y, m, d] = key.split('-').map(Number);
-    return new Date(Date.UTC(y, m - 1, d, 12)).toLocaleDateString('en-US', { timeZone: 'UTC', weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  };
-  const sameClock = new Date().getTimezoneOffset() === -TZ_OFFSET * 60;
-  const localNote = (date) => {
-    if (sameClock) return '';
-    return date.toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' your time';
-  };
-
-  const slotsFor = (y, m, d) => {
-    const out = [], soon = Date.now() + MIN_NOTICE_HRS * 3600e3, taken = mine();
-    for (let t = HOURS.start * 60; t + SLOT_MIN <= HOURS.end * 60; t += SLOT_MIN) {
-      const at = slotTime(y, m, d, t);
-      out.push({ mins: t, at, past: at.getTime() < soon, mine: taken.some((b) => b.day === dayKey(y, m, d) && b.mins === t) });
+  function occursOn(e, k) {
+    if (k < e.date || (e.until && k > e.until) || (e.skip || []).includes(k)) return false;
+    const a = fromKey(e.date), b = fromKey(k);
+    switch (e.repeat) {
+      case 'daily': return true;
+      case 'weekdays': return b.getDay() >= 1 && b.getDay() <= 5;
+      case 'weekly': return a.getDay() === b.getDay();
+      case 'biweekly': return a.getDay() === b.getDay() && ((dayNum(k) - dayNum(e.date)) / 7) % 2 === 0;
+      case 'monthly': return a.getDate() === b.getDate();
+      default: return k === e.date;
     }
-    return out;
-  };
-  const dayOpen = (y, m, d) => {
-    const dt = new Date(Date.UTC(y, m, d));
-    if (!OPEN_DAYS.includes(dt.getUTCDay())) return false;
-    if (dt < new Date(Date.UTC(today.y, today.m, today.d)) || dt > lastDay) return false;
-    return slotsFor(y, m, d).some((s) => !s.past && !s.mine);
-  };
+  }
+  const eventsOn = (k) => events.filter((e) => occursOn(e, k))
+    .sort((a, b) => (b.allDay - a.allDay) || toMin(a.start) - toMin(b.start));
 
-  function drawCalendar() {
-    const { y, m } = view;
-    $('cal-label').textContent = new Date(Date.UTC(y, m, 1)).toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', year: 'numeric' });
-    $('cal-prev').disabled = y === today.y && m === today.m;
-    $('cal-next').disabled = new Date(Date.UTC(y, m + 1, 1)) > lastDay;
-    const first = new Date(Date.UTC(y, m, 1)).getUTCDay();
-    const count = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-    let html = '';
-    for (let i = 0; i < first; i++) html += '<span class="sched-day is-blank" aria-hidden="true"></span>';
-    for (let d = 1; d <= count; d++) {
-      const key = dayKey(y, m, d), open = dayOpen(y, m, d);
-      const cls = ['sched-day'];
-      if (key === dayKey(today.y, today.m, today.d)) cls.push('is-today');
-      if (key === pick.day) cls.push('is-picked');
-      html += `<button type="button" class="${cls.join(' ')}" data-day="${key}" ${open ? '' : 'disabled'} aria-pressed="${key === pick.day}" aria-label="${fmtDay(key)}${open ? '' : ', not available'}">${d}</button>`;
-    }
-    daysEl.innerHTML = html;
+  // ---------- views ----------
+  function chip(e, k) {
+    const c = CAT[e.cat] || CAT.personal;
+    return `<button type="button" class="sp-ev" data-id="${e.id}" data-day="${k}" style="--c:${c.color}">
+      <span class="sp-ev-t">${esc(e.title)}</span><span class="sp-ev-m">${fmtRange(e)} · ${c.name}</span></button>`;
   }
 
-  function drawSlots() {
-    if (!pick.day) {
-      $('slot-title').textContent = 'Pick a date';
-      $('slot-hint').hidden = false;
-      slotsEl.innerHTML = '';
-      form.hidden = true;
+  function agendaItem(e, k, showDay) {
+    const c = CAT[e.cat] || CAT.personal;
+    const day = showDay ? `<span class="sp-ag-day">${fromKey(k).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>` : '';
+    return `<li><button type="button" class="sp-ag" data-id="${e.id}" data-day="${k}" style="--c:${c.color}">
+      <span class="sp-ag-time">${day}${fmtRange(e)}</span>
+      <span class="sp-ag-main"><strong>${esc(e.title)}</strong><span>${c.name}${e.repeat && e.repeat !== 'none' ? ' · ' + REPEAT_LABEL[e.repeat] : ''}${e.note ? ' · ' + esc(e.note) : ''}</span></span>
+    </button></li>`;
+  }
+
+  function drawWeek() {
+    const start = mondayOf(cursor), days = [...Array(7)].map((_, i) => addDays(start, i));
+    const end = days[6], today = keyOf(new Date());
+    $('sp-label').textContent = start.getMonth() === end.getMonth()
+      ? `${start.toLocaleDateString('en-US', { month: 'long' })} ${start.getDate()} – ${end.getDate()}, ${end.getFullYear()}`
+      : `${start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+
+    if (isMobile()) { // stacked day lists on small screens
+      $('sp-view').innerHTML = `<div class="sp-mweek">${days.map((d) => {
+        const k = keyOf(d), list = eventsOn(k);
+        return `<div class="sp-mday${k === today ? ' is-today' : ''}"><button type="button" class="sp-mday-h" data-add="${k}">
+          <span>${d.toLocaleDateString('en-US', { weekday: 'long' })}</span><small>${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small><i aria-hidden="true">+</i></button>
+          ${list.length ? `<ul class="sp-agenda">${list.map((e) => agendaItem(e, k)).join('')}</ul>` : '<p class="sp-free">Free</p>'}</div>`;
+      }).join('')}</div>`;
       return;
     }
-    const [y, m, d] = pick.day.split('-').map(Number);
-    $('slot-title').textContent = fmtDay(pick.day);
-    $('slot-hint').hidden = true;
-    slotsEl.innerHTML = slotsFor(y, m - 1, d).map((s) => {
-      const off = s.past || s.mine;
-      const tip = localNote(s.at);
-      return `<button type="button" role="radio" class="sched-slot${s.mins === pick.mins ? ' is-picked' : ''}" data-mins="${s.mins}" aria-checked="${s.mins === pick.mins}" ${off ? 'disabled' : ''}${tip ? ` title="${tip}"` : ''}>${fmtTime(s.mins)}${s.mine ? '<small>Booked</small>' : ''}</button>`;
+
+    // time range: 6 AM to 10 PM, stretched to fit anything earlier or later
+    let lo = 6, hi = 22;
+    days.forEach((d) => eventsOn(keyOf(d)).forEach((e) => {
+      if (e.allDay) return;
+      lo = Math.min(lo, Math.floor(toMin(e.start) / 60));
+      hi = Math.max(hi, Math.ceil(Math.max(toMin(e.end), toMin(e.start) + 30) / 60));
+    }));
+    hi = Math.min(hi, 24);
+    const hours = [...Array(hi - lo)].map((_, i) => lo + i);
+    const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes();
+
+    const head = days.map((d) => {
+      const k = keyOf(d);
+      return `<div class="sp-wh${k === today ? ' is-today' : ''}"><span>${d.toLocaleDateString('en-US', { weekday: 'short' })}</span><strong>${d.getDate()}</strong></div>`;
     }).join('');
-    form.hidden = pick.mins === null;
-    if (pick.mins !== null) {
-      const at = slotTime(y, m - 1, d, pick.mins), note = localNote(at);
-      $('picked').innerHTML = `<strong>${fmtDay(pick.day)}, ${fmtTime(pick.mins)}</strong> ${TZ_NAME}${note ? ` <span>(${note})</span>` : ''}`;
-      $('f-date').value = pick.day;
-      $('f-time').value = `${fmtTime(pick.mins)} ${TZ_NAME} (${SLOT_MIN} min)`;
+    const allDay = days.map((d) => {
+      const k = keyOf(d), list = eventsOn(k).filter((e) => e.allDay);
+      return `<div class="sp-allday-cell">${list.map((e) => chip(e, k)).join('')}</div>`;
+    }).join('');
+    const hasAllDay = days.some((d) => eventsOn(keyOf(d)).some((e) => e.allDay));
+
+    const cols = days.map((d) => {
+      const k = keyOf(d);
+      const list = eventsOn(k).filter((e) => !e.allDay).map((e) => {
+        const s = toMin(e.start), en = Math.max(toMin(e.end) > s ? toMin(e.end) : s + 30, s + 20);
+        return { e, s, en };
+      });
+      // side-by-side lanes for overlaps
+      const lanes = [];
+      list.forEach((it) => {
+        let i = lanes.findIndex((end) => end <= it.s);
+        if (i < 0) { i = lanes.length; lanes.push(0); }
+        lanes[i] = it.en; it.lane = i;
+      });
+      list.forEach((it) => { it.of = list.filter((o) => o.s < it.en && o.en > it.s).reduce((m, o) => Math.max(m, o.lane + 1), 1); });
+      const blocks = list.map(({ e, s, en, lane, of }) => {
+        const top = ((s - lo * 60) / 60) * HOUR_PX, h = Math.max(((en - s) / 60) * HOUR_PX - 2, 20);
+        const w = 100 / of;
+        return `<div class="sp-block" style="top:${top}px;height:${h}px;left:calc(${lane * w}% + 2px);width:calc(${w}% - 4px)">${chip(e, k)}</div>`;
+      }).join('');
+      const nowLine = k === today && nowMin >= lo * 60 && nowMin <= hi * 60
+        ? `<span class="sp-now" style="top:${((nowMin - lo * 60) / 60) * HOUR_PX}px" aria-hidden="true"></span>` : '';
+      return `<div class="sp-col${k === today ? ' is-today' : ''}" data-col="${k}" style="height:${hours.length * HOUR_PX}px">${blocks}${nowLine}</div>`;
+    }).join('');
+
+    $('sp-view').innerHTML = `<div class="sp-week">
+      <div class="sp-whead"><div></div>${head}</div>
+      ${hasAllDay ? `<div class="sp-allday"><div class="sp-allday-l">All day</div>${allDay}</div>` : ''}
+      <div class="sp-wbody" id="sp-wbody"><div class="sp-hours">${hours.map((h) => `<span style="height:${HOUR_PX}px">${((h + 11) % 12) + 1} ${h < 12 ? 'AM' : 'PM'}</span>`).join('')}</div>${cols}</div>
+    </div>`;
+    $('sp-view').dataset.lo = lo;
+    const body = $('sp-wbody');
+    if (body && !body.dataset.scrolled) { body.scrollTop = Math.max(0, ((Math.min(nowMin, 20 * 60) - lo * 60) / 60 - 2) * HOUR_PX); body.dataset.scrolled = '1'; }
+  }
+
+  function drawMonth() {
+    const y = cursor.getFullYear(), m = cursor.getMonth(), today = keyOf(new Date());
+    $('sp-label').textContent = cursor.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+    const first = new Date(y, m, 1), start = mondayOf(first);
+    const weeks = Math.ceil(((first.getDay() + 6) % 7 + new Date(y, m + 1, 0).getDate()) / 7);
+    let cells = '';
+    for (let i = 0; i < weeks * 7; i++) {
+      const d = addDays(start, i), k = keyOf(d), list = eventsOn(k);
+      const cls = ['sp-mcell'];
+      if (d.getMonth() !== m) cls.push('is-out');
+      if (k === today) cls.push('is-today');
+      if (k === selected) cls.push('is-sel');
+      const items = list.slice(0, 3).map((e) => `<span class="sp-mchip" style="--c:${(CAT[e.cat] || CAT.personal).color}">${e.allDay ? '' : fmtT(e.start).replace(':00', '').replace(' ', '').toLowerCase() + ' '}${esc(e.title)}</span>`).join('');
+      const dots = list.slice(0, 4).map((e) => `<i style="--c:${(CAT[e.cat] || CAT.personal).color}"></i>`).join('');
+      cells += `<button type="button" class="${cls.join(' ')}" data-sel="${k}" aria-label="${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${list.length} ${list.length === 1 ? 'item' : 'items'}">
+        <span class="sp-mnum">${d.getDate()}</span><span class="sp-mitems">${items}${list.length > 3 ? `<span class="sp-more">+${list.length - 3} more</span>` : ''}</span><span class="sp-dots">${dots}</span></button>`;
     }
+    $('sp-view').innerHTML = `<div class="sp-month"><div class="sp-mdow">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<span>${d}</span>`).join('')}</div><div class="sp-mgrid">${cells}</div></div>`;
   }
 
-  daysEl.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-day]');
-    if (!b || b.disabled) return;
-    pick = { day: b.dataset.day, mins: null };
-    drawCalendar(); drawSlots();
-    if (window.matchMedia('(max-width: 760px)').matches) $('slot-title').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-  slotsEl.addEventListener('click', (e) => {
-    const b = e.target.closest('button[data-mins]');
-    if (!b || b.disabled) return;
-    pick.mins = +b.dataset.mins;
-    drawSlots();
-    form.querySelector('input[name="first_name"]').focus({ preventScroll: true });
-  });
-  $('cal-prev').addEventListener('click', () => { view = view.m === 0 ? { y: view.y - 1, m: 11 } : { y: view.y, m: view.m - 1 }; drawCalendar(); });
-  $('cal-next').addEventListener('click', () => { view = view.m === 11 ? { y: view.y + 1, m: 0 } : { y: view.y, m: view.m + 1 }; drawCalendar(); });
-
-  form.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const msg = $('sched-msg'), btn = $('sched-submit');
-    if (!form.reportValidity() || pick.mins === null) return;
-    btn.disabled = true; msg.textContent = 'Sending...';
-    const body = new URLSearchParams(new FormData(form)).toString();
-    let ok = false;
-    try {
-      const r = await fetch('/', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body });
-      ok = r.ok;
-    } catch (err) { ok = false; }
-    if (!ok && localHost) ok = true; // local preview has no Netlify: pretend it worked so the flow can be tested
-    btn.disabled = false;
-    if (!ok) { msg.textContent = 'Sorry, that did not go through. Please try again in a moment.'; return; }
-
-    const list = mine(); list.push({ day: pick.day, mins: pick.mins });
-    try { localStorage.setItem(MINE, JSON.stringify(list.slice(-50))); } catch (err) {}
-    const first = form.first_name.value.trim();
-    $('done-text').innerHTML = `Thank you${first ? ', ' + first.replace(/[<>&"]/g, '') : ''}! Your booking for <strong>${fmtDay(pick.day)} at ${fmtTime(pick.mins)}</strong> ${TZ_NAME} was sent. We'll confirm it by email.${localHost ? ' <em>(Test mode on this computer: nothing was actually sent.)</em>' : ''}`;
-    form.reset(); msg.textContent = '';
-    document.querySelector('.sched-grid').hidden = true;
-    $('sched-done').hidden = false;
-    $('sched-done').scrollIntoView({ behavior: 'smooth', block: 'center' });
-  });
-  $('book-again').addEventListener('click', () => {
-    pick = { day: null, mins: null };
-    $('sched-done').hidden = true;
-    document.querySelector('.sched-grid').hidden = false;
-    drawCalendar(); drawSlots();
-  });
-
-  $('sched-tz').textContent = `Times are in ${TZ_NAME}.` + (sameClock ? '' : ' Point at a time to see it in your own time zone.');
-  // jump to the first month that still has an open day
-  for (let i = 0; i < 3; i++) {
-    const count = new Date(Date.UTC(view.y, view.m + 1, 0)).getUTCDate();
-    let any = false;
-    for (let d = 1; d <= count && !any; d++) any = dayOpen(view.y, view.m, d);
-    if (any) break;
-    view = view.m === 11 ? { y: view.y + 1, m: 0 } : { y: view.y, m: view.m + 1 };
+  function drawDay() {
+    const box = $('sp-day');
+    if (view !== 'month') { box.hidden = true; return; }
+    box.hidden = false;
+    const list = eventsOn(selected);
+    $('sp-day-title').innerHTML = `${fromKey(selected).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} <button type="button" class="b-link" data-add="${selected}">+ Add</button>`;
+    $('sp-day-list').innerHTML = list.length ? list.map((e) => agendaItem(e, selected)).join('') : '<li class="sp-free">Nothing planned. Enjoy the free time!</li>';
   }
-  drawCalendar(); drawSlots();
+
+  function drawSide() {
+    const now = new Date(), nowMin = now.getHours() * 60 + now.getMinutes(), out = [];
+    for (let i = 0; i < 14 && out.length < 5; i++) {
+      const k = keyOf(addDays(now, i));
+      eventsOn(k).forEach((e) => { if (out.length < 5 && (i > 0 || e.allDay || toMin(e.end) > nowMin)) out.push([e, k]); });
+    }
+    $('sp-upnext').innerHTML = out.length ? out.map(([e, k]) => agendaItem(e, k, true)).join('') : '<li class="sp-free">Nothing coming up in the next two weeks.</li>';
+
+    // this week's hours by group
+    const start = mondayOf(new Date()), mins = { school: 0, work: 0, life: 0, important: 0 };
+    for (let i = 0; i < 7; i++) eventsOn(keyOf(addDays(start, i))).forEach((e) => {
+      if (!e.allDay) mins[(CAT[e.cat] || CAT.personal).group] += Math.max(0, toMin(e.end) - toMin(e.start));
+    });
+    const h = (n) => { const v = Math.round(n / 6) / 10; return `${v % 1 ? v : Math.round(v)}h`; };
+    $('sp-stats').innerHTML = `<p class="sp-stats-l">This week</p>` + Object.entries(GROUPS).map(([g, o]) =>
+      `<div class="sp-stat" style="--c:${o.color}"><span>${o.name}</span><strong>${h(mins[g])}</strong></div>`).join('');
+  }
+
+  function draw() {
+    document.querySelectorAll('.sp-views button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.view === view)));
+    $('sp-prev').setAttribute('aria-label', view === 'week' ? 'Previous week' : 'Previous month');
+    $('sp-next').setAttribute('aria-label', view === 'week' ? 'Next week' : 'Next month');
+    view === 'week' ? drawWeek() : drawMonth();
+    drawDay(); drawSide();
+  }
+
+  // ---------- form ----------
+  const form = $('sp-form');
+  $('sp-cat').innerHTML = Object.entries(GROUPS).map(([g, o]) =>
+    `<optgroup label="${o.name}">${CATS.filter((c) => c[2] === g).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</optgroup>`).join('');
+  $('sp-legend').innerHTML = Object.values(GROUPS).map((o) => `<span><i style="background:${o.color}"></i>${o.name}</span>`).join('');
+
+  function syncForm() {
+    const allDay = form.allDay.checked;
+    form.start.disabled = form.end.disabled = allDay;
+    $('sp-until-wrap').hidden = form.repeat.value === 'none';
+    checkClash();
+  }
+  function checkClash() {
+    const warn = $('sp-warn');
+    if (form.allDay.checked || !form.date.value) { warn.hidden = true; return; }
+    const s = toMin(form.start.value), en = toMin(form.end.value);
+    const clash = eventsOn(form.date.value).find((e) => !e.allDay && (!editing || e.id !== editing.id) && toMin(e.start) < en && toMin(e.end) > s);
+    warn.hidden = !clash;
+    if (clash) warn.textContent = `Heads up: this overlaps with "${clash.title}" (${fmtRange(clash)}).`;
+  }
+  ['change', 'input'].forEach((t) => form.addEventListener(t, syncForm));
+
+  function resetForm(day, startMin) {
+    editing = null;
+    form.reset();
+    form.date.value = day || selected || keyOf(new Date());
+    if (startMin != null) {
+      form.start.value = `${pad(Math.floor(startMin / 60))}:${pad(startMin % 60)}`;
+      const e = Math.min(startMin + 60, 23 * 60 + 55);
+      form.end.value = `${pad(Math.floor(e / 60))}:${pad(e % 60)}`;
+    }
+    $('sp-form-title').textContent = 'Add to your schedule';
+    $('sp-save').textContent = 'Add to schedule';
+    $('sp-cancel').hidden = true; $('sp-del-wrap').hidden = true;
+    syncForm();
+  }
+  function openForm(day, startMin) {
+    resetForm(day, startMin);
+    $('sp-form-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => form.title.focus({ preventScroll: true }), 350);
+  }
+  function editEvent(id, day) {
+    const e = events.find((x) => x.id === id);
+    if (!e) return;
+    editing = { id, day };
+    form.title.value = e.title; form.cat.value = e.cat; form.date.value = e.date;
+    form.start.value = e.start; form.end.value = e.end; form.allDay.checked = !!e.allDay;
+    form.repeat.value = e.repeat || 'none'; form.until.value = e.until || ''; form.note.value = e.note || '';
+    $('sp-form-title').textContent = 'Edit';
+    $('sp-save').textContent = 'Save changes';
+    $('sp-cancel').hidden = false; $('sp-del-wrap').hidden = false;
+    const repeats = e.repeat && e.repeat !== 'none';
+    $('sp-del-one').hidden = !repeats;
+    $('sp-del-all').textContent = repeats ? 'Delete all repeats' : 'Delete';
+    $('sp-msg').textContent = repeats ? `Changes apply to every repeat. Starts ${fromKey(e.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}.` : '';
+    syncForm();
+    $('sp-form-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  form.addEventListener('submit', (ev) => {
+    ev.preventDefault();
+    const msg = $('sp-msg');
+    const d = {
+      title: form.title.value.trim(), cat: form.cat.value, date: form.date.value,
+      start: form.start.value || '09:00', end: form.end.value || '10:00', allDay: form.allDay.checked,
+      repeat: form.repeat.value, until: form.repeat.value === 'none' ? '' : form.until.value, note: form.note.value.trim(),
+    };
+    if (!d.title || !d.date) { form.reportValidity(); return; }
+    if (!d.allDay && toMin(d.end) <= toMin(d.start)) { msg.textContent = 'The end time needs to be after the start time.'; form.end.focus(); return; }
+    if (d.until && d.until < d.date) { msg.textContent = 'The "Until" date needs to be after the start date.'; return; }
+    if (editing) {
+      const e = events.find((x) => x.id === editing.id);
+      Object.assign(e, d);
+      msg.textContent = 'Saved.';
+    } else {
+      events.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), skip: [], ...d });
+      msg.textContent = `Added "${d.title}".`;
+    }
+    save();
+    selected = d.date; cursor = fromKey(d.date);
+    const keepMsg = msg.textContent;
+    resetForm(d.date); msg.textContent = keepMsg;
+    draw();
+  });
+  $('sp-cancel').addEventListener('click', () => { resetForm(); $('sp-msg').textContent = ''; });
+  $('sp-del-one').addEventListener('click', () => {
+    const e = events.find((x) => x.id === editing?.id);
+    if (!e) return;
+    const day = editing.day;
+    e.skip = [...new Set([...(e.skip || []), day])];
+    save(); resetForm(day); $('sp-msg').textContent = `Removed "${e.title}" on ${fromKey(day).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} only.`; draw();
+  });
+  $('sp-del-all').addEventListener('click', () => {
+    const e = events.find((x) => x.id === editing?.id);
+    if (!e || !confirm(`Delete "${e.title}"${e.repeat !== 'none' ? ' and all its repeats' : ''}?`)) return;
+    events = events.filter((x) => x.id !== e.id);
+    save(); resetForm(); $('sp-msg').textContent = `Deleted "${e.title}".`; draw();
+  });
+
+  // ---------- clicks ----------
+  $('sp-view').addEventListener('click', (ev) => {
+    const evBtn = ev.target.closest('[data-id]');
+    if (evBtn) { editEvent(evBtn.dataset.id, evBtn.dataset.day); return; }
+    const add = ev.target.closest('[data-add]');
+    if (add) { openForm(add.dataset.add); return; }
+    const sel = ev.target.closest('[data-sel]');
+    if (sel) { selected = sel.dataset.sel; draw(); if (isMobile()) $('sp-day').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+    const col = ev.target.closest('[data-col]');
+    if (col) { // click an empty time in the week grid
+      const lo = +$('sp-view').dataset.lo || 6;
+      const y = ev.clientY - col.getBoundingClientRect().top;
+      const min = Math.max(0, Math.min(23 * 60, Math.floor((lo * 60 + (y / HOUR_PX) * 60) / 30) * 30));
+      selected = col.dataset.col;
+      openForm(col.dataset.col, min);
+    }
+  });
+  ['sp-day', 'sp-upnext'].forEach((id) => $(id).addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-id]');
+    if (b) { editEvent(b.dataset.id, b.dataset.day); return; }
+    const add = ev.target.closest('[data-add]');
+    if (add) openForm(add.dataset.add);
+  }));
+  $('sp-add').addEventListener('click', () => openForm(view === 'month' ? selected : keyOf(new Date()) >= keyOf(mondayOf(cursor)) && keyOf(new Date()) <= keyOf(addDays(mondayOf(cursor), 6)) ? keyOf(new Date()) : keyOf(mondayOf(cursor))));
+  const step = (n) => {
+    cursor = view === 'week' ? addDays(cursor, 7 * n) : new Date(cursor.getFullYear(), cursor.getMonth() + n, 1);
+    if (view === 'month') selected = keyOf(cursor.getMonth() === new Date().getMonth() && cursor.getFullYear() === new Date().getFullYear() ? new Date() : cursor);
+    draw();
+  };
+  $('sp-prev').addEventListener('click', () => step(-1));
+  $('sp-next').addEventListener('click', () => step(1));
+  $('sp-go-today').addEventListener('click', () => { cursor = new Date(); cursor.setHours(0, 0, 0, 0); selected = keyOf(cursor); draw(); });
+  document.querySelector('.sp-views').addEventListener('click', (ev) => {
+    const b = ev.target.closest('[data-view]');
+    if (!b) return;
+    view = b.dataset.view;
+    try { localStorage.setItem(KEY + '-view', view); } catch (e) {}
+    if (view === 'month') cursor = fromKey(selected);
+    draw();
+  });
+  let lastMobile = isMobile();
+  window.addEventListener('resize', () => { if (isMobile() !== lastMobile) { lastMobile = isMobile(); draw(); } });
+  setInterval(() => { if (view === 'week' && !isMobile()) drawSide(); }, 60000);
+
+  $('sp-today').textContent = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  resetForm(keyOf(new Date()));
+  draw();
 })();
