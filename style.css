@@ -1032,3 +1032,6 @@ html { scroll-behavior: smooth; }
 .dm-x.is-current { font-weight: 700; fill: #173B1C; }
 .dm-hit { fill: transparent; cursor: pointer; outline: none; }
 .dm-hit:focus-visible { fill: rgba(46, 107, 44, 0.06); }
+.dm-future { fill: rgba(46, 107, 44, 0.04); }
+.dm-dot.is-end { stroke-width: 2.5; }
+.dm-tip-sub { display: block; margin: 6px 0 1px; font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6A7D6D; }
