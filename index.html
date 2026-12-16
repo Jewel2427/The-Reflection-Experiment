@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=44">
+  <link rel="stylesheet" href="style.css?v=45">
 </head>
 <body>
   <header class="topbar">
@@ -71,8 +71,15 @@
           <div id="dash-money"></div>
         </article>
         <article class="frost dash-card" aria-labelledby="dg-title">
-          <header class="dash-card-head"><h3 id="dg-title">Goals</h3><a href="goals.html">Open Goals <span aria-hidden="true">&rarr;</span></a></header>
-          <div id="dash-goals"></div>
+          <header class="dash-card-head"><h3 id="dg-title">My goals this year</h3><span class="dy-count" id="dy-count"></span></header>
+          <div class="dy-progress" id="dy-progress" hidden><span id="dy-bar"></span></div>
+          <ul class="dy-list" id="dy-list"></ul>
+          <p class="dy-empty" id="dy-empty">What do you want to achieve this year? Add your first goal below.</p>
+          <form class="dy-form" id="dy-form" autocomplete="off">
+            <label class="sr-only" for="dy-input">New goal for this year</label>
+            <input id="dy-input" maxlength="100" placeholder="Add a goal for this year...">
+            <button type="submit" class="b-btn b-btn-sm">Add</button>
+          </form>
         </article>
         <article class="frost dash-card" aria-labelledby="ds-title">
           <header class="dash-card-head"><h3 id="ds-title">Schedule</h3><a href="schedule.html">Open Schedule <span aria-hidden="true">&rarr;</span></a></header>
@@ -116,6 +123,6 @@
   <script src="https://link.msgsndr.com/js/form_embed.js"></script>
   <script src="script.js?v=1"></script>
   <script src="notify.js?v=4"></script>
-  <script src="dashboard.js?v=1"></script>
+  <script src="dashboard.js?v=2"></script>
 </body>
 </html>

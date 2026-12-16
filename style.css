@@ -966,3 +966,22 @@ html { scroll-behavior: smooth; }
   .dash-grid { grid-template-columns: 1fr; }
   .dash-card { padding: 18px; }
 }
+/* dashboard: goals for this year */
+.dy-count { font-size: 13px; font-weight: 600; color: #1E5A24; white-space: nowrap; }
+.dy-progress { height: 8px; margin: -4px 0 12px; border-radius: 999px; background: rgba(46, 107, 44, 0.12); overflow: hidden; }
+.dy-progress[hidden], .dy-empty[hidden] { display: none; }
+.dy-progress span { display: block; height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, #2E7D32, #7DB61C); transition: width .4s ease; }
+.dy-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; max-height: 290px; overflow-y: auto; }
+.dy-item { display: flex; align-items: center; gap: 6px; padding: 9px 8px 9px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.78); border: 1px solid rgba(11, 11, 11, 0.05); }
+.dy-item label { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; cursor: pointer; font-size: 14.5px; line-height: 1.4; color: #1C3320; }
+.dy-item input { flex: none; width: 18px; height: 18px; margin-top: 1px; accent-color: #2E6B2C; cursor: pointer; }
+.dy-item span { overflow-wrap: anywhere; }
+.dy-item.is-done span { color: #7A8C7D; text-decoration: line-through; text-decoration-color: rgba(46, 107, 44, 0.5); }
+.dy-del { flex: none; width: 28px; height: 28px; border: 0; border-radius: 50%; cursor: pointer; font-size: 18px; line-height: 1; color: #7A8C7D; background: transparent; opacity: .55; }
+.dy-item:hover .dy-del, .dy-del:focus-visible { opacity: 1; }
+.dy-del:hover { color: #A23A3A; background: rgba(162, 58, 58, 0.1); }
+.dy-empty { margin: 0; padding: 14px; border-radius: 14px; font-size: 14px; line-height: 1.5; color: #3F5A43; background: rgba(255, 255, 255, 0.55); border: 1.5px dashed rgba(46, 107, 44, 0.3); }
+.dy-form { display: flex; gap: 8px; margin-top: auto; padding-top: 14px; }
+.dy-form input { flex: 1; min-width: 0; padding: 11px 13px; border-radius: 12px; font: inherit; font-size: 14.5px; color: #1C3320; background: rgba(255, 255, 255, 0.9); border: 1.5px solid rgba(46, 107, 44, 0.22); outline: none; }
+.dy-form input:focus { border-color: #2E6B2C; box-shadow: 0 0 0 4px rgba(46, 107, 44, 0.15); }
+.dy-form .b-btn-sm { padding: 0 18px; }

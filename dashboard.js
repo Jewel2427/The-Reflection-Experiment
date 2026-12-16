@@ -71,37 +71,43 @@
     $('dash-money').innerHTML = html;
   })();
 
-  /* ---------- Goals (tre-goals-YYYY-MM-DD) ---------- */
-  (function goals() {
-    var total = 0, done = 0, active = 0, perfect = 0, streak = 0, bars = '';
-    for (var d = 1; d <= daysInMonth; d++) {
-      var date = new Date(Y, M, d), key = 'tre-goals-' + ymd(date);
-      var list = load(key, []); if (!Array.isArray(list)) list = [];
-      var t = list.length, c = list.filter(function (g) { return g && g.done; }).length;
-      total += t; done += c;
-      if (t) active++;
-      if (t && c === t) perfect++;
-      var future = date > today, rate = t ? c / t : 0;
-      var label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ': ' + (future ? 'coming up' : t ? c + ' of ' + t + ' done' : 'no goals');
-      bars += '<span class="dg-day' + (future ? ' is-future' : '') + (d === dayOfMonth ? ' is-today' : '') + (t ? '' : ' is-none') + '" title="' + label + '"><i style="height:' + (t ? Math.max(rate * 100, 8) : 0) + '%"></i></span>';
+  /* ---------- Goals for this year (tre-year-goals-YYYY), editable right here ---------- */
+  (function yearGoals() {
+    var KEY = 'tre-year-goals-' + Y;
+    var goals = load(KEY, []); if (!Array.isArray(goals)) goals = [];
+    var list = $('dy-list'), form = $('dy-form'), input = $('dy-input');
+    $('dg-title').textContent = 'My goals for ' + Y;
+    function save() { try { localStorage.setItem(KEY, JSON.stringify(goals)); } catch (e) {} }
+    function render() {
+      list.textContent = '';
+      goals.forEach(function (g) {
+        var li = document.createElement('li');
+        li.className = 'dy-item' + (g.done ? ' is-done' : '');
+        var label = document.createElement('label');
+        var box = document.createElement('input'); box.type = 'checkbox'; box.checked = !!g.done;
+        box.addEventListener('change', function () { g.done = box.checked; g.doneAt = g.done ? ymd(new Date()) : null; save(); render(); });
+        var text = document.createElement('span'); text.textContent = g.text;
+        label.append(box, text);
+        var del = document.createElement('button');
+        del.type = 'button'; del.className = 'dy-del'; del.setAttribute('aria-label', 'Remove "' + g.text + '"'); del.title = 'Remove'; del.textContent = '\u00D7';
+        del.addEventListener('click', function () { goals = goals.filter(function (x) { return x !== g; }); save(); render(); });
+        li.append(label, del);
+        list.appendChild(li);
+      });
+      var done = goals.filter(function (g) { return g.done; }).length;
+      $('dy-empty').hidden = goals.length > 0;
+      $('dy-progress').hidden = !goals.length;
+      $('dy-bar').style.width = (goals.length ? Math.round(done / goals.length * 100) : 0) + '%';
+      $('dy-count').textContent = goals.length ? done + ' of ' + goals.length + ' done' : '';
     }
-    // current streak: days in a row (ending today or yesterday) with every goal done
-    for (var s = 0; s < 366; s++) {
-      var day = new Date(today); day.setDate(today.getDate() - s);
-      var l = load('tre-goals-' + ymd(day), []);
-      if (!Array.isArray(l) || !l.length) { if (s === 0) continue; break; }
-      if (l.every(function (g) { return g && g.done; })) streak++; else if (s === 0) continue; else break;
-    }
-    if (!total) { $('dash-goals').innerHTML = empty('No goals yet this month. Small steps add up.', 'goals.html', 'Set today\'s goals'); return; }
-    var pct = Math.round(done / total * 100);
-    var C = 2 * Math.PI * 40;
-    $('dash-goals').innerHTML =
-      '<div class="dg-top"><svg class="dg-ring" viewBox="0 0 100 100" role="img" aria-label="' + pct + '% of goals done">' +
-      '<circle cx="50" cy="50" r="40" class="dg-track"/><circle cx="50" cy="50" r="40" class="dg-fill" stroke-dasharray="' + (C * pct / 100).toFixed(1) + ' ' + C.toFixed(1) + '" transform="rotate(-90 50 50)"/>' +
-      '<text x="50" y="50" text-anchor="middle" dominant-baseline="central">' + pct + '%</text></svg>' +
-      '<div class="dg-nums"><p><strong>' + done + '</strong> of ' + total + ' goals done</p><p><strong>' + active + '</strong> ' + (active === 1 ? 'day' : 'days') + ' with goals</p>' +
-      '<p><strong>' + perfect + '</strong> perfect ' + (perfect === 1 ? 'day' : 'days') + '</p>' + (streak ? '<p class="dg-streak">' + streak + '-day streak</p>' : '') + '</div></div>' +
-      '<p class="dash-mini-l">Each day this month</p><div class="dg-strip" role="img" aria-label="Daily goal completion for ' + monthName + '">' + bars + '</div>';
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var t = input.value.trim().replace(/\s+/g, ' ');
+      if (!t) { input.focus(); return; }
+      goals.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), text: t.slice(0, 100), done: false, added: ymd(new Date()) });
+      input.value = ''; save(); render(); input.focus();
+    });
+    render();
   })();
 
   /* ---------- Schedule (same repeat rules as schedule.js) ---------- */
