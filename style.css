@@ -1035,3 +1035,8 @@ html { scroll-behavior: smooth; }
 .dm-future { fill: rgba(46, 107, 44, 0.04); }
 .dm-dot.is-end { stroke-width: 2.5; }
 .dm-tip-sub { display: block; margin: 6px 0 1px; font-style: normal; font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6A7D6D; }
+.dm-area-x { fill: url(#dm-area-x); }
+.dm-line { stroke-width: 2.5; }
+.dm-line.is-main { stroke-width: 3; }
+.dm-hover circle { stroke: #fff; stroke-width: 2.5; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(20, 56, 28, 0.25)); }
+.dm-dot.is-end { r: 5; }

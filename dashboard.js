@@ -132,24 +132,37 @@
     ticks.forEach(function (d) {
       html += '<text class="dm-x' + (d === dayOfMonth ? ' is-current' : '') + '" x="' + x(d) + '" y="' + (H - 8) + '" text-anchor="middle">' + days[d - 1].date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + '</text>';
     });
-    // step lines: totals jump on the day money moves
-    function stepPath(key) {
-      var p = '';
-      shown.forEach(function (o, i) {
-        p += (i ? 'H' + x(o.d) + 'V' + y(o[key]) : 'M' + x(o.d) + ',' + y(o[key]));
-      });
+    // smooth curves (monotone, so a running total never appears to dip or overshoot)
+    function smoothPath(key) {
+      var P = shown.map(function (o) { return [x(o.d), y(o[key])]; });
+      if (P.length < 2) return 'M' + P[0][0] + ',' + P[0][1];
+      var n = P.length, dx = [], m0 = [], t = [];
+      for (var i = 0; i < n - 1; i++) { dx[i] = P[i + 1][0] - P[i][0]; m0[i] = (P[i + 1][1] - P[i][1]) / dx[i]; }
+      t[0] = m0[0]; t[n - 1] = m0[n - 2];
+      for (i = 1; i < n - 1; i++) t[i] = (m0[i - 1] * m0[i] <= 0) ? 0 : (m0[i - 1] + m0[i]) / 2;
+      for (i = 0; i < n - 1; i++) {
+        if (m0[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; }
+        var a1 = t[i] / m0[i], b1 = t[i + 1] / m0[i], h = a1 * a1 + b1 * b1;
+        if (h > 9) { var k3 = 3 / Math.sqrt(h); t[i] = k3 * a1 * m0[i]; t[i + 1] = k3 * b1 * m0[i]; }
+      }
+      var p = 'M' + P[0][0] + ',' + P[0][1];
+      for (i = 0; i < n - 1; i++) {
+        p += 'C' + (P[i][0] + dx[i] / 3) + ',' + (P[i][1] + t[i] * dx[i] / 3) + ' ' + (P[i + 1][0] - dx[i] / 3) + ',' + (P[i + 1][1] - t[i + 1] * dx[i] / 3) + ' ' + P[i + 1][0] + ',' + P[i + 1][1];
+      }
       return p;
     }
-    var area = stepPath('income') + 'V' + y(0) + 'H' + x(1) + 'Z';
-    html += '<path class="dm-area" d="' + area + '"/>';
+    var endX = x(lastD);
+    html += '<defs><linearGradient id="dm-area-x" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#257de0" stop-opacity=".14"/><stop offset="1" stop-color="#257de0" stop-opacity="0"/></linearGradient></defs>';
+    html += '<path class="dm-area" d="' + smoothPath('income') + 'L' + endX + ',' + y(0) + 'L' + x(1) + ',' + y(0) + 'Z"/>';
+    html += '<path class="dm-area-x" d="' + smoothPath('expense') + 'L' + endX + ',' + y(0) + 'L' + x(1) + ',' + y(0) + 'Z"/>';
     SERIES.slice(1).concat([SERIES[0]]).forEach(function (sr) {
-      html += '<path class="dm-line' + (sr[0] === 'income' ? ' is-main' : '') + '" d="' + stepPath(sr[0]) + '" style="stroke:' + sr[2] + '"/>';
+      html += '<path class="dm-line' + (sr[0] === 'income' ? ' is-main' : '') + '" d="' + smoothPath(sr[0]) + '" style="stroke:' + sr[2] + '"/>';
     });
     // dots only on days something happened for that line, plus today's end point
     SERIES.forEach(function (sr) {
       shown.forEach(function (o) {
         var end = o.d === lastD;
-        if (!o.day[sr[0]] && !end) return;
+        if (!end) return;
         html += '<circle class="dm-dot' + (end ? ' is-end' : '') + '" data-i="' + (o.d - 1) + '" cx="' + x(o.d) + '" cy="' + y(o[sr[0]]) + '" r="' + (sr[0] === 'income' ? 4.5 : 3.5) + '" style="fill:' + sr[2] + '"/>';
       });
     });
@@ -164,7 +177,10 @@
     function show(g) {
       var i = +g.getAttribute('data-i'), o = days[i];
       cross.setAttribute('x1', x(o.d)); cross.setAttribute('x2', x(o.d)); cross.setAttribute('visibility', 'visible');
-      Array.prototype.forEach.call(svg.querySelectorAll('.dm-dot'), function (c) { c.classList.toggle('is-on', +c.getAttribute('data-i') === i); });
+      var old = svg.querySelector('.dm-hover'); if (old) old.remove();
+      var hg = document.createElementNS(NS, 'g'); hg.setAttribute('class', 'dm-hover');
+      hg.innerHTML = SERIES.map(function (p) { return '<circle cx="' + x(o.d) + '" cy="' + y(o[p[0]]) + '" r="' + (p[0] === 'income' ? 5.5 : 4.5) + '" style="fill:' + p[2] + '"/>'; }).join('');
+      svg.insertBefore(hg, cross.nextSibling);
       var todayLines = SERIES.filter(function (p) { return o.day[p[0]]; }).map(function (p) { return '<span><i style="background:' + p[2] + '"></i>' + p[1] + '<b>+' + m(o.day[p[0]]) + '</b></span>'; }).join('');
       var net = o.income - o.expense - o.debt - o.saving;
       tip.innerHTML = '<strong>' + o.date.toLocaleDateString('en-US', { weekday: 'short', month: 'long', day: 'numeric' }) + '</strong>' +
@@ -179,7 +195,7 @@
     }
     function hide() {
       tip.hidden = true; cross.setAttribute('visibility', 'hidden');
-      Array.prototype.forEach.call(svg.querySelectorAll('.dm-dot'), function (c) { c.classList.remove('is-on'); });
+      var old = svg.querySelector('.dm-hover'); if (old) old.remove();
     }
     Array.prototype.forEach.call(svg.querySelectorAll('.dm-col'), function (g) {
       g.addEventListener('mouseenter', function () { show(g); });
