@@ -49,13 +49,25 @@
     if (!loaded) { loaded = true; T.markSeen(leaves.map(function (l) { return l.id; })); }
   }
   function onError(err) {
-    if (loaded) return;
+    if (loaded || (err && err.code === 'admins_only')) return;
     var code = err && err.code;
     $('tree-msg').textContent = MESSAGES[code] || MESSAGES.error;
     $('tree-msg').hidden = false;
     $('tree-count').textContent = 'The Tree';
     $('tree-empty').hidden = true;
   }
+  /* admins only: everyone else sees a private notice and no names */
+  function lockOut(auth) {
+    $('tree-card').hidden = true;
+    var head = document.querySelector('.tree-wrap .goals-head'); if (head) head.hidden = true;
+    var box = $('tree-private'); box.hidden = false;
+    $('tree-private-text').textContent = auth.user
+      ? 'This page is only for the site admin.'
+      : 'This page is only for the site admin. If that\u2019s you, please sign in.';
+    $('tree-private-signin').hidden = !!auth.user;
+  }
+  TREAuth.onReady(function (auth) { if (!auth.isAdmin && !T.isDemo) lockOut(auth); });
+
   document.addEventListener('tree:leaves', function (e) { onLeaves(e.detail); });
   document.addEventListener('tree:error', function (e) { onError(e.detail); });
   /* in case the first check finished before this script ran */

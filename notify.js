@@ -22,7 +22,9 @@
     if (DEMO) {
       return new Promise(function (res) { setTimeout(function () { res({ leaves: demoLeaves.slice().reverse(), updated: new Date().toISOString() }); }, 300); });
     }
-    return fetch('/api/leaves').then(function (r) {
+    return TREAuth.token().then(function (t) {
+      return fetch('/api/leaves', { headers: t ? { Authorization: 'Bearer ' + t } : {} });
+    }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (body) {
         if (!r.ok) throw { code: body.error || (r.status === 404 ? 'not_deployed' : 'error'), status: r.status };
         return body;
@@ -120,8 +122,12 @@
 
   window.TreeNotify = { state: function () { return { data: last, error: lastErr }; }, check: check, markSeen: markSeen, demoSprout: demoSprout, isDemo: DEMO };
 
-  buildBell();
-  check().catch(function () {});
-  setInterval(function () { if (!document.hidden) check().catch(function () {}); }, POLL_MS);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) check().catch(function () {}); });
+  // The Tree is for admins only: no bell and no requests for anyone else (local ?demo preview excepted).
+  TREAuth.onReady(function (auth) {
+    if (!auth.isAdmin && !DEMO) { document.dispatchEvent(new CustomEvent('tree:error', { detail: { code: 'admins_only' } })); return; }
+    buildBell();
+    check().catch(function () {});
+    setInterval(function () { if (!document.hidden) check().catch(function () {}); }, POLL_MS);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check().catch(function () {}); });
+  });
 })();

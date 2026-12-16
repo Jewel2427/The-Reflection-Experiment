@@ -5,18 +5,19 @@
 //   GHL_API_KEY      Private Integration token from LeadConnector / GoHighLevel (scope: forms.readonly)
 //   GHL_LOCATION_ID  Your sub-account (location) ID
 //   GHL_FORM_ID      The Lead Inquiry form ID
-// The Tree is public for now: no passcode. Results are cached for 60 seconds so visitors
-// cannot flood your LeadConnector account with requests.
+// ADMINS ONLY: the request must carry a signed-in Supabase session (Authorization: Bearer <token>)
+// whose user has app_metadata.role = "admin". app_metadata can only be changed from the Supabase
+// dashboard / SQL, never by the user. Uses SUPABASE_URL + SUPABASE_PUBLISHABLE_KEY (see auth-config.mjs).
+// Responses are private (never cached by the CDN), so names are not shared with anyone else.
 
 const API = 'https://services.leadconnectorhq.com/forms/submissions';
 const MAX_PAGES = 20; // up to 2,000 submissions
 
-const json = (status, body, cache) => new Response(JSON.stringify(body), {
+const json = (status, body) => new Response(JSON.stringify(body), {
   status,
   headers: {
     'content-type': 'application/json',
-    'cache-control': cache ? 'public, max-age=30' : 'no-store',
-    ...(cache ? { 'netlify-cdn-cache-control': 'public, s-maxage=60, stale-while-revalidate=60' } : {}),
+    'cache-control': 'private, no-store',
     'x-robots-tag': 'noindex',
   },
 });
@@ -39,6 +40,22 @@ export default async (req) => {
   if (req.method !== 'GET') return json(405, { error: 'Method not allowed' });
 
   const env = (k) => (globalThis.Netlify?.env?.get?.(k) ?? process.env[k] ?? '').trim();
+
+  // 1) only admins may see the Tree
+  const SB_URL = env('SUPABASE_URL'), SB_KEY = env('SUPABASE_PUBLISHABLE_KEY') || env('SUPABASE_ANON_KEY');
+  if (!SB_URL || !SB_KEY) return json(503, { error: 'auth_not_configured' });
+  const token = (req.headers.get('authorization') || '').replace(/^Bearer\s+/i, '');
+  if (!token) return json(401, { error: 'sign_in_required' });
+  try {
+    const who = await fetch(`${SB_URL}/auth/v1/user`, { headers: { apikey: SB_KEY, Authorization: `Bearer ${token}` } });
+    if (!who.ok) return json(401, { error: 'sign_in_required' });
+    const user = await who.json();
+    if (user?.app_metadata?.role !== 'admin') return json(403, { error: 'admins_only' });
+  } catch (e) {
+    return json(502, { error: 'auth_unavailable' });
+  }
+
+  // 2) fetch the names
   const KEY = env('GHL_API_KEY'), LOC = env('GHL_LOCATION_ID'), FORM = env('GHL_FORM_ID');
   if (!KEY || !LOC || !FORM) return json(503, { error: 'not_configured' });
 
@@ -58,7 +75,7 @@ export default async (req) => {
   }
 
   leaves.sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  return json(200, { leaves, updated: new Date().toISOString() }, true);
+  return json(200, { leaves, updated: new Date().toISOString() });
 };
 
 export const config = { path: '/api/leaves' };

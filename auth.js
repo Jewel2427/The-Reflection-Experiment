@@ -118,10 +118,14 @@
     if (window.supabase) return Promise.resolve();
     return new Promise(function (ok, fail) { var s = document.createElement('script'); s.src = SDK; s.onload = ok; s.onerror = fail; document.head.appendChild(s); });
   }
-  function done() { state.ready = true; renderNav(); listeners.splice(0).forEach(function (f) { f(api); }); }
+  function isAdmin() { return !!(state.user && state.user.app_metadata && state.user.app_metadata.role === 'admin'); }
+  function markAdmin() { document.documentElement.classList.toggle('is-admin', isAdmin()); }
+  function done() { state.ready = true; markAdmin(); renderNav(); listeners.splice(0).forEach(function (f) { f(api); }); }
 
   var api = window.TREAuth = {
     get client() { return state.client; }, get user() { return state.user; }, get ready() { return state.ready; },
+    get isAdmin() { return isAdmin(); },
+    token: function () { return state.client ? state.client.auth.getSession().then(function (r) { return r.data.session ? r.data.session.access_token : ''; }) : Promise.resolve(''); },
     configured: false,
     onReady: function (f) { if (state.ready) f(api); else listeners.push(f); },
     push: push, signOut: signOut
@@ -138,6 +142,7 @@
         state.client.auth.onAuthStateChange(function (ev, session) {
           var was = state.user && state.user.id;
           state.user = session ? session.user : null;
+          markAdmin();
           if ((state.user && state.user.id) !== was) { renderNav(); if (state.user) pull(); }
           else if (ev === 'USER_UPDATED') renderNav(); // new name or photo
         });

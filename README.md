@@ -83,6 +83,20 @@ button, account menu, sync), `netlify/functions/auth-config.mjs` (hands the brow
 4. Copy the *Project URL* (project home page) and the **Publishable key** (**Project Settings > API Keys**, starts with `sb_publishable_`). Never use a secret key (`sb_secret_...`).
 5. In Netlify: **Site configuration > Environment variables**, add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, then redeploy.
 
+### Admin (the Tree is admins only)
+
+The Tree page, its nav link and the notification bell are only shown to admins, and the `/api/leaves`
+function only returns names for a signed-in admin (it checks the session with Supabase). Everyone else
+sees "Private page". To make an account an admin (after it has signed up), run in Supabase's SQL Editor:
+
+```sql
+update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"admin"}'::jsonb
+where email = 'ADMIN-EMAIL-HERE';
+```
+
+The admin then signs out and back in. Users cannot give themselves this role.
+The function needs `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in Netlify (same as sign-in).
+
 ### Profile
 
 `profile.html` + `profile.js`: photo, name, "I am a", about me, stats from the person's saved data, change

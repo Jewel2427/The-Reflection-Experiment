@@ -1289,3 +1289,15 @@ html { scroll-behavior: smooth; }
 .prof-confirm div { display: flex; align-items: center; gap: 14px; }
 @media (max-width: 760px) { .prof-grid { grid-template-columns: 1fr; } }
 @media (max-width: 560px) { .prof-hero { flex-direction: column; text-align: center; padding: 24px 18px; } .prof-av { width: 112px; height: 112px; } .prof-card { padding: 20px 18px; } }
+
+/* ===== Tree: admins only ===== */
+html:not(.is-admin) a[href="tree.html"], html:not(.is-admin) a[href^="tree.html?"] { display: none !important; }
+.tree-private { max-width: 460px; margin: 0 auto; padding: 32px 28px; text-align: center; }
+.tree-private[hidden], .tree-card[hidden] { display: none; }
+.tree-private svg { width: 44px; height: 44px; fill: none; stroke: #2E6B2C; stroke-width: 1.7; stroke-linejoin: round; }
+.tree-private h2 { margin: 8px 0 6px; font-family: "Cormorant Garamond", Georgia, serif; font-size: 30px; font-weight: 600; color: #1B4320; }
+.tree-private p { margin: 0 0 18px; color: #3F5A43; }
+.tree-private-btns { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
+.tree-private-btns .b-btn { text-decoration: none; }
+.tree-private-btns .b-btn[hidden] { display: none; }
+.goals-head[hidden] { display: none; }
