@@ -4,7 +4,7 @@
   'use strict';
 
   /* ---------- storage ---------- */
-  var K = { entries: 'tre-budget-entries', limits: 'tre-budget-limits', debts: 'tre-debts', currency: 'tre-currency' };
+  var K = { entries: 'tre-budget-entries', limits: 'tre-budget-limits', debts: 'tre-debts', currency: 'tre-currency', allowRate: 'tre-allowance-rate' };
   function load(key, fallback) {
     try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; }
   }
@@ -54,7 +54,9 @@
 
   function monthEntries() { var key = ym(view); return entries.filter(function (e) { return e.date.slice(0, 7) === key; }); }
   function sum(list, type) { return round2(list.reduce(function (s, e) { return e.type === type ? s + e.amount : s; }, 0)); }
-  var ALLOWANCE_RATE = 0.10;
+  // self allowance: the user picks what percent of each salary goes to it (default 10%)
+  function cleanRate(v) { v = parseFloat(v); return isFinite(v) ? Math.min(100, Math.max(0, Math.round(v * 10) / 10)) : 10; }
+  var allowPct = cleanRate(load(K.allowRate, 10));
   function salary(list) { return round2(list.reduce(function (s, e) { return e.type === 'income' && e.category === 'Salary' ? s + e.amount : s; }, 0)); }
   function debtPaid(id) { return round2(entries.reduce(function (s, e) { return e.type === 'debt' && e.debtId === id ? s + e.amount : s; }, 0)); }
 
@@ -213,9 +215,9 @@
     $('save-month').textContent = money(saved);
     $('save-all').textContent = money(sum(entries, 'saving'));
 
-    /* self allowance: 10% of every Salary entry, minus expenses logged as "Allowance".
+    /* self allowance: the chosen % of every Salary entry, minus expenses logged as "Allowance".
        The orb's liquid level shows how much of what you earned is still left. */
-    var earned = round2(salary(entries) * ALLOWANCE_RATE);
+    var earned = round2(salary(entries) * allowPct / 100);
     var spentAllow = round2(entries.reduce(function (t, e) { return e.type === 'expense' && e.category === 'Allowance' ? t + e.amount : t; }, 0));
     var allowLeft = round2(earned - spentAllow);
     var level = earned > 0 && allowLeft > 0 ? Math.max(8, Math.min(100, Math.round(allowLeft / earned * 88))) : 0;
@@ -230,8 +232,10 @@
     orb.classList.toggle('is-over', allowLeft < 0);
     orb.setAttribute('aria-label', 'Self allowance ' + (allowLeft < 0 ? 'over by ' : 'left: ') + money(Math.abs(allowLeft)) + ' of ' + money(earned) + ' earned');
     $('allow-hint').textContent = earned > 0 || spentAllow > 0
-      ? money(earned) + ' earned (10% of salary) \u00B7 ' + money(spentAllow) + ' spent as Allowance'
-      : '10% of every salary you add goes here, just for you. Log spending as an Allowance expense.';
+      ? money(earned) + ' earned (' + allowPct + '% of salary) \u00B7 ' + money(spentAllow) + ' spent as Allowance'
+      : allowPct + '% of every salary you add goes here, just for you. Log spending as an Allowance expense.';
+    if (document.activeElement !== $('f-allow')) $('f-allow').value = allowPct;
+    Array.prototype.forEach.call(document.querySelectorAll('.b-allow-chip'), function (c) { c.setAttribute('aria-pressed', String(+c.dataset.pct === allowPct)); });
 
     renderList(list);
   }
@@ -343,6 +347,13 @@
     $('f-amount').value = ''; $('f-note').value = '';
     $('form-msg').textContent = TYPES[entryType].label + ' of ' + money(amount) + ' added.';
     render(); $('f-amount').focus();
+  });
+
+  function setAllow(v) { allowPct = cleanRate(v); save(K.allowRate, allowPct); render(); }
+  $('allow-form').addEventListener('submit', function (ev) { ev.preventDefault(); setAllow($('f-allow').value); $('f-allow').blur(); });
+  $('f-allow').addEventListener('change', function () { setAllow(this.value); });
+  Array.prototype.forEach.call(document.querySelectorAll('.b-allow-chip'), function (c) {
+    c.addEventListener('click', function () { setAllow(c.dataset.pct); });
   });
 
   $('limit-form').addEventListener('submit', function (ev) {

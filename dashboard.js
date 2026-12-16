@@ -37,8 +37,9 @@
     var income = sum('income'), exp = sum('expense'), debt = sum('debt'), saved = sum('saving');
     var left = r2(income - exp - debt - saved);
 
-    // self allowance: 10% of every salary ever added, minus Allowance expenses
-    var earned = r2(entries.reduce(function (s, e) { return e.type === 'income' && e.category === 'Salary' ? s + (+e.amount || 0) : s; }, 0) * 0.10);
+    // self allowance: the chosen % (Budget page, default 10) of every salary ever added, minus Allowance expenses
+    var allowPct = parseFloat(load('tre-allowance-rate', 10)); if (!isFinite(allowPct)) allowPct = 10;
+    var earned = r2(entries.reduce(function (s, e) { return e.type === 'income' && e.category === 'Salary' ? s + (+e.amount || 0) : s; }, 0) * allowPct / 100);
     var spentA = r2(entries.reduce(function (s, e) { return e.type === 'expense' && e.category === 'Allowance' ? s + (+e.amount || 0) : s; }, 0));
 
     if (entries.length) drawChart(entries, m, fmt);
@@ -56,7 +57,7 @@
 
     var notes = [];
     if (top) notes.push(['Most spent on', esc(top), m(cats[top]) + ' this month', '#D9773F']);
-    if (earned) notes.push(['Self allowance left', (earned - spentA < 0 ? '−' : '') + m(Math.abs(r2(earned - spentA))), '10% of your salary, minus Allowance', '#2E6B2C']);
+    if (earned) notes.push(['Self allowance left', (earned - spentA < 0 ? '−' : '') + m(Math.abs(r2(earned - spentA))), allowPct + '% of your salary, minus Allowance', '#2E6B2C']);
     if (income) notes.push(['Savings rate', Math.round(saved / income * 100) + '%', m(saved) + ' of ' + m(income) + ' saved', '#3A92B8']);
     var notesHtml = notes.map(function (n) {
       return '<div class="dm-note" style="--c:' + n[3] + '"><span>' + n[0] + '</span><strong>' + n[1] + '</strong><small>' + n[2] + '</small></div>';
