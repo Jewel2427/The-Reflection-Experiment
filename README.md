@@ -34,3 +34,10 @@ Never put these values in any file that goes to GitHub. For local testing, copy
 
 **Preview without a key:** on `http://localhost`, add `?demo` to any page address
 (for example `tree.html?demo`) to see sample names.
+
+## Schedule (booking calendar)
+
+`schedule.html` + `schedule.js`: visitors pick a date and an hourly time (Philippine time), add their name, email and an optional note, and send it.
+Bookings are sent with **Netlify Forms** (form name `schedule`). After the first deploy, open Netlify > Forms to see them and turn on email notifications.
+Change the open days, hours, meeting length and how far ahead people can book at the top of `schedule.js`.
+Note: a booked time is only greyed out on the visitor's own device, so two people could pick the same time; confirm each booking by email.

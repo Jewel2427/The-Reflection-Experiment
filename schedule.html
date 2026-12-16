@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Schedule | The Reflection Experiment</title>
+  <meta name="theme-color" content="#1F5A23">
+  <link rel="icon" type="image/png" href="assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=39">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="index.html" aria-label="The Reflection Experiment, home">
+      <img src="assets/img/logo-white.webp" alt="" width="40" height="40">
+      <span class="brand-name">The Reflection<br>Experiment</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a class="nav-link" href="index.html">Home</a>
+      <a class="nav-link" href="goals.html">Goals</a>
+      <a class="nav-link" href="budget.html">Budget</a>
+      <a class="nav-link" href="tree.html">Tree</a>
+      <a class="nav-link is-active" href="schedule.html" aria-current="page">Schedule</a>
+      <a class="nav-link" href="index.html#inquiry">Inquiry</a>
+    </nav>
+    <div class="menu">
+      <button class="menu-btn" type="button" aria-label="Menu" title="Menu" aria-expanded="false" aria-controls="menu-panel">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="menu-panel" id="menu-panel" aria-label="Menu" hidden>
+        <a href="index.html">Home</a>
+        <a href="goals.html">Goals</a>
+        <a href="budget.html">Budget</a>
+        <a href="tree.html">Tree</a>
+        <a href="schedule.html" aria-current="page">Schedule</a>
+        <a href="index.html#inquiry">Inquiry</a>
+        <a class="menu-cta" href="index.html#inquiry">Send an Inquiry <span aria-hidden="true">&rarr;</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="goals-page sched-page">
+    <img class="goals-bg" src="assets/img/hero.webp" alt="" width="1672" height="941">
+
+    <div class="sched-wrap">
+      <div class="goals-head">
+        <p class="goals-date">Let's talk</p>
+        <h1>Book a <span class="h-script">Schedule</span></h1>
+        <p class="goals-lead">Pick a date and a time that works for you, then add your details. We'll confirm your booking by email.</p>
+      </div>
+
+      <section class="frost sched-card" id="sched-card" aria-label="Booking calendar">
+        <div class="sched-grid">
+          <div class="sched-cal">
+            <div class="sched-cal-top">
+              <button type="button" class="sched-nav" id="cal-prev" aria-label="Previous month">&lsaquo;</button>
+              <h2 class="b-title" id="cal-label">Month</h2>
+              <button type="button" class="sched-nav" id="cal-next" aria-label="Next month">&rsaquo;</button>
+            </div>
+            <div class="sched-dow" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+            <div class="sched-days" id="cal-days" role="grid" aria-labelledby="cal-label"></div>
+            <p class="sched-tz" id="sched-tz"></p>
+          </div>
+
+          <div class="sched-side">
+            <h2 class="b-title" id="slot-title">Pick a date</h2>
+            <p class="sched-hint" id="slot-hint">Choose a day on the calendar to see the open times.</p>
+            <div class="sched-slots" id="slots" role="radiogroup" aria-labelledby="slot-title"></div>
+
+            <form class="b-form sched-form" id="sched-form" name="schedule" method="POST" data-netlify="true" netlify-honeypot="bot-field" autocomplete="on" hidden>
+              <input type="hidden" name="form-name" value="schedule">
+              <input type="hidden" name="date" id="f-date">
+              <input type="hidden" name="time" id="f-time">
+              <p class="sr-only"><label>Leave this empty <input name="bot-field" tabindex="-1"></label></p>
+              <p class="sched-picked b-field-wide" id="picked"></p>
+              <label class="b-field">First name<input name="first_name" required maxlength="60" autocomplete="given-name"></label>
+              <label class="b-field">Last name<input name="last_name" required maxlength="60" autocomplete="family-name"></label>
+              <label class="b-field b-field-wide">Email<input type="email" name="email" required maxlength="120" autocomplete="email"></label>
+              <label class="b-field b-field-wide"><span>Phone <em>(optional)</em></span><input type="tel" name="phone" maxlength="30" autocomplete="tel"></label>
+              <label class="b-field b-field-wide"><span>What would you like to talk about? <em>(optional)</em></span><textarea name="note" rows="3" maxlength="600"></textarea></label>
+              <button class="b-btn b-field-wide" type="submit" id="sched-submit">Book this time</button>
+              <p class="b-form-msg" id="sched-msg" role="status"></p>
+            </form>
+          </div>
+        </div>
+
+        <div class="sched-done" id="sched-done" hidden>
+          <span class="sched-done-icon" aria-hidden="true">&#10003;</span>
+          <h2 class="b-title">You're booked!</h2>
+          <p id="done-text"></p>
+          <button type="button" class="b-btn" id="book-again">Book another time</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="script.js?v=1"></script>
+  <script src="notify.js?v=4"></script>
+  <script src="schedule.js?v=2"></script>
+</body>
+</html>
