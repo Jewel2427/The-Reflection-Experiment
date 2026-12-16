@@ -2,21 +2,13 @@
 // Everything is saved in this browser only (localStorage "tre-schedule"), like Goals and Budget.
 (function () {
   const KEY = 'tre-schedule';
-  const GROUPS = {
-    school: { name: 'School', color: '#3a78c2' },
-    work: { name: 'Work', color: '#d99a2b' },
-    life: { name: 'Life', color: '#2f7a3a' },
-    important: { name: 'Important', color: '#b0457f' },
-  };
-  const CATS = [
-    ['class', 'Class', 'school'], ['study', 'Study time', 'school'], ['assignment', 'Assignment', 'school'],
-    ['shift', 'Work shift', 'work'], ['meeting', 'Meeting', 'work'], ['task', 'Work task', 'work'],
-    ['personal', 'Personal', 'life'], ['exercise', 'Exercise', 'life'], ['rest', 'Rest / family', 'life'],
-    ['exam', 'Exam', 'important'], ['deadline', 'Deadline', 'important'], ['appointment', 'Appointment', 'important'],
-  ];
-  const CAT = Object.fromEntries(CATS.map(([id, name, g]) => [id, { name, group: g, color: GROUPS[g].color }]));
+  const LEAF_SVG = '<svg class="sp-leaf" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19l7-7"/></svg>';
   const KINDS = { event: 'Event', task: 'Task', appointment: 'Appointment' };
-  const kindOf = (e) => (KINDS[e.kind] ? e.kind : 'event');
+  const KIND_COLOR = { event: '#2E6B2C', task: '#D9773F', appointment: '#8C4A72' };
+  // items saved before "Type" existed: guess from their old category
+  const kindOf = (e) => (KINDS[e.kind] ? e.kind : e.cat === 'appointment' ? 'appointment' : ['task', 'assignment', 'deadline'].includes(e.cat) ? 'task' : 'event');
+  const colorOf = (e) => KIND_COLOR[kindOf(e)];
+  const gold = (e) => (e.important ? LEAF_SVG : '');
   const REPEAT_LABEL = { daily: 'Every day', weekdays: 'Weekdays', weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly' };
   const HOUR_PX = 48;
 
@@ -56,20 +48,19 @@
   }
   const eventsOn = (k) => events.filter((e) => occursOn(e, k))
     .sort((a, b) => (b.allDay - a.allDay) || toMin(a.start) - toMin(b.start));
+  const isGoldDay = (k) => events.some((e) => e.important && occursOn(e, k)); // golden leaf = important day
 
   // ---------- views ----------
   function chip(e, k) {
-    const c = CAT[e.cat] || CAT.personal;
-    return `<button type="button" class="sp-ev" data-id="${e.id}" data-day="${k}" style="--c:${c.color}">
-      <span class="sp-ev-t"><span class="sp-kind sp-kind-${kindOf(e)}">${KINDS[kindOf(e)]}</span>${esc(e.title)}</span><span class="sp-ev-m">${fmtRange(e)} · ${c.name}</span></button>`;
+    return `<button type="button" class="sp-ev" data-id="${e.id}" data-day="${k}" style="--c:${colorOf(e)}">
+      <span class="sp-ev-t">${gold(e)}<span class="sp-kind sp-kind-${kindOf(e)}">${KINDS[kindOf(e)]}</span>${esc(e.title)}</span><span class="sp-ev-m">${fmtRange(e)}</span></button>`;
   }
 
   function agendaItem(e, k, showDay) {
-    const c = CAT[e.cat] || CAT.personal;
     const day = showDay ? `<span class="sp-ag-day">${fromKey(k).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>` : '';
-    return `<li><button type="button" class="sp-ag" data-id="${e.id}" data-day="${k}" style="--c:${c.color}">
+    return `<li><button type="button" class="sp-ag" data-id="${e.id}" data-day="${k}" style="--c:${colorOf(e)}">
       <span class="sp-ag-time">${day}${fmtRange(e)}</span>
-      <span class="sp-ag-main"><strong><span class="sp-kind sp-kind-${kindOf(e)}">${KINDS[kindOf(e)]}</span>${esc(e.title)}</strong><span>${c.name}${e.repeat && e.repeat !== 'none' ? ' · ' + REPEAT_LABEL[e.repeat] : ''}${e.note ? ' · ' + esc(e.note) : ''}</span></span>
+      <span class="sp-ag-main"><strong>${gold(e)}<span class="sp-kind sp-kind-${kindOf(e)}">${KINDS[kindOf(e)]}</span>${esc(e.title)}</strong><span>${[e.important ? 'Important day' : '', e.repeat && e.repeat !== 'none' ? REPEAT_LABEL[e.repeat] : '', e.note ? esc(e.note) : ''].filter(Boolean).join(' · ') || '&nbsp;'}</span></span>
     </button></li>`;
   }
 
@@ -83,7 +74,7 @@
     if (isMobile()) { // stacked day lists on small screens
       $('sp-view').innerHTML = `<div class="sp-mweek">${days.map((d) => {
         const k = keyOf(d), list = eventsOn(k);
-        return `<div class="sp-mday${k === today ? ' is-today' : ''}"><button type="button" class="sp-mday-h" data-add="${k}">
+        return `<div class="sp-mday${k === today ? ' is-today' : ''}${isGoldDay(k) ? ' is-gold' : ''}"><button type="button" class="sp-mday-h" data-add="${k}">
           <span>${d.toLocaleDateString('en-US', { weekday: 'long' })}</span><small>${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small><i aria-hidden="true">+</i></button>
           ${list.length ? `<ul class="sp-agenda">${list.map((e) => agendaItem(e, k)).join('')}</ul>` : '<p class="sp-free">Free</p>'}</div>`;
       }).join('')}</div>`;
@@ -103,7 +94,7 @@
 
     const head = days.map((d) => {
       const k = keyOf(d);
-      return `<div class="sp-wh${k === today ? ' is-today' : ''}"><span>${d.toLocaleDateString('en-US', { weekday: 'short' })}</span><strong>${d.getDate()}</strong></div>`;
+      return `<div class="sp-wh${k === today ? ' is-today' : ''}${isGoldDay(k) ? ' is-gold' : ''}"><span>${d.toLocaleDateString('en-US', { weekday: 'short' })}</span><strong>${d.getDate()}</strong></div>`;
     }).join('');
     const allDay = days.map((d) => {
       const k = keyOf(d), list = eventsOn(k).filter((e) => e.allDay);
@@ -157,9 +148,10 @@
       if (d.getMonth() !== m) cls.push('is-out');
       if (k === today) cls.push('is-today');
       if (k === selected) cls.push('is-sel');
-      const items = list.slice(0, 3).map((e) => `<span class="sp-mchip" style="--c:${(CAT[e.cat] || CAT.personal).color}">${e.allDay ? '' : fmtT(e.start).replace(':00', '').replace(' ', '').toLowerCase() + ' '}${esc(e.title)}</span>`).join('');
-      const dots = list.slice(0, 4).map((e) => `<i style="--c:${(CAT[e.cat] || CAT.personal).color}"></i>`).join('');
-      cells += `<button type="button" class="${cls.join(' ')}" data-sel="${k}" aria-label="${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${list.length} ${list.length === 1 ? 'item' : 'items'}">
+      if (isGoldDay(k)) cls.push('is-gold');
+      const items = list.slice(0, 3).map((e) => `<span class="sp-mchip" style="--c:${colorOf(e)}">${e.allDay ? '' : fmtT(e.start).replace(':00', '').replace(' ', '').toLowerCase() + ' '}${esc(e.title)}</span>`).join('');
+      const dots = list.slice(0, 4).map((e) => `<i style="--c:${colorOf(e)}"></i>`).join('');
+      cells += `<button type="button" class="${cls.join(' ')}" data-sel="${k}" aria-label="${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${list.length} ${list.length === 1 ? 'item' : 'items'}${isGoldDay(k) ? ', important day' : ''}">
         <span class="sp-mnum">${d.getDate()}</span><span class="sp-mitems">${items}${list.length > 3 ? `<span class="sp-more">+${list.length - 3} more</span>` : ''}</span><span class="sp-dots">${dots}</span></button>`;
     }
     $('sp-view').innerHTML = `<div class="sp-month"><div class="sp-mdow">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => `<span>${d}</span>`).join('')}</div><div class="sp-mgrid">${cells}</div></div>`;
@@ -182,14 +174,14 @@
     }
     $('sp-upnext').innerHTML = out.length ? out.map(([e, k]) => agendaItem(e, k, true)).join('') : '<li class="sp-free">Nothing coming up in the next two weeks.</li>';
 
-    // this week's hours by group
-    const start = weekStartOf(new Date()), mins = { school: 0, work: 0, life: 0, important: 0 };
+    // this week's hours by type
+    const start = weekStartOf(new Date()), mins = { event: 0, task: 0, appointment: 0 };
     for (let i = 0; i < 7; i++) eventsOn(keyOf(addDays(start, i))).forEach((e) => {
-      if (!e.allDay) mins[(CAT[e.cat] || CAT.personal).group] += Math.max(0, toMin(e.end) - toMin(e.start));
+      if (!e.allDay) mins[kindOf(e)] += Math.max(0, toMin(e.end) - toMin(e.start));
     });
     const h = (n) => { const v = Math.round(n / 6) / 10; return `${v % 1 ? v : Math.round(v)}h`; };
-    $('sp-stats').innerHTML = `<p class="sp-stats-l">This week</p>` + Object.entries(GROUPS).map(([g, o]) =>
-      `<div class="sp-stat" style="--c:${o.color}"><span>${o.name}</span><strong>${h(mins[g])}</strong></div>`).join('');
+    $('sp-stats').innerHTML = `<p class="sp-stats-l">This week</p>` + Object.keys(KINDS).map((t) =>
+      `<div class="sp-stat" style="--c:${KIND_COLOR[t]}"><span>${KINDS[t]}s</span><strong>${h(mins[t])}</strong></div>`).join('');
   }
 
   function draw() {
@@ -202,9 +194,8 @@
 
   // ---------- form ----------
   const form = $('sp-form');
-  $('sp-cat').innerHTML = Object.entries(GROUPS).map(([g, o]) =>
-    `<optgroup label="${o.name}">${CATS.filter((c) => c[2] === g).map(([id, name]) => `<option value="${id}">${name}</option>`).join('')}</optgroup>`).join('');
-  $('sp-legend').innerHTML = Object.values(GROUPS).map((o) => `<span><i style="background:${o.color}"></i>${o.name}</span>`).join('');
+  $('sp-legend').innerHTML = Object.keys(KINDS).map((t) => `<span><i style="background:${KIND_COLOR[t]}"></i>${KINDS[t]}</span>`).join('') +
+    `<span class="sp-legend-gold"><b aria-hidden="true"></b>Important day</span>`;
 
   function syncForm() {
     const allDay = form.allDay.checked;
@@ -245,7 +236,7 @@
     const e = events.find((x) => x.id === id);
     if (!e) return;
     editing = { id, day };
-    form.title.value = e.title; form.kind.value = kindOf(e); form.cat.value = e.cat; form.date.value = e.date;
+    form.title.value = e.title; form.kind.value = kindOf(e); form.important.checked = !!e.important; form.date.value = e.date;
     form.start.value = e.start; form.end.value = e.end; form.allDay.checked = !!e.allDay;
     form.repeat.value = e.repeat || 'none'; form.until.value = e.until || ''; form.note.value = e.note || '';
     $('sp-form-title').textContent = 'Edit';
@@ -263,7 +254,7 @@
     ev.preventDefault();
     const msg = $('sp-msg');
     const d = {
-      title: form.title.value.trim(), kind: form.kind.value || 'event', cat: form.cat.value, date: form.date.value,
+      title: form.title.value.trim(), kind: form.kind.value || 'event', important: form.important.checked, date: form.date.value,
       start: form.start.value || '09:00', end: form.end.value || '10:00', allDay: form.allDay.checked,
       repeat: form.repeat.value, until: form.repeat.value === 'none' ? '' : form.until.value, note: form.note.value.trim(),
     };

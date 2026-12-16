@@ -1344,3 +1344,37 @@ html:not(.is-locked) .members-lock { display: none; }
 .sp-kind { display: inline-block; margin-right: 6px; padding: 1px 6px; border-radius: 6px; vertical-align: 1px; font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; line-height: 1.5; color: #1F5A23; background: #E2F0CF; }
 .sp-kind-task { color: #7A4A12; background: #FBE9D2; }
 .sp-kind-appointment { color: #6B2E58; background: #F3DDEB; }
+
+/* ===== Golden leaf: important days ===== */
+.sp-gold { position: relative; display: block; cursor: pointer; }
+.sp-gold input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.sp-gold-btn { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1.5px dashed rgba(184, 134, 11, 0.55); border-radius: 14px; background: rgba(255, 252, 240, 0.85); transition: background .2s, border-color .2s, box-shadow .2s; }
+.sp-gold-btn svg { flex: none; width: 30px; height: 30px; fill: none; stroke: #B8860B; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; transition: transform .25s; }
+.sp-gold-btn strong { display: block; font-size: 14.5px; color: #7A5A06; }
+.sp-gold-btn small { display: block; font-size: 12.5px; color: #8C7A4A; }
+.sp-gold:hover .sp-gold-btn { border-color: #C9A227; }
+.sp-gold input:checked + .sp-gold-btn { border-style: solid; border-color: #C9A227; background: linear-gradient(135deg, #FFF6D6, #F7E08A); box-shadow: 0 6px 18px -8px rgba(184, 134, 11, 0.7); }
+.sp-gold input:checked + .sp-gold-btn svg { fill: #E3B53B; stroke: #9A6F05; transform: rotate(-12deg) scale(1.08); }
+.sp-gold input:checked + .sp-gold-btn small::after { content: " \2713"; color: #7A5A06; font-weight: 700; }
+.sp-gold input:focus-visible + .sp-gold-btn { outline: 3px solid #E3B53B; outline-offset: 2px; }
+
+/* small leaf next to an important item's name */
+.sp-leaf { width: 13px; height: 13px; margin-right: 4px; vertical-align: -2px; fill: #E3B53B; stroke: #9A6F05; stroke-width: 1.6; stroke-linejoin: round; }
+
+/* golden circle on the day number */
+.sp-mcell.is-gold .sp-mnum, .dc-cell.is-gold > span:first-child, .sp-wh.is-gold strong {
+  display: inline-grid; place-items: center; border-radius: 50%; color: #5C4204;
+  background: radial-gradient(circle at 35% 30%, #FFF3C4, #F2CF5B 60%, #D9A92B); box-shadow: 0 0 0 1.5px #C9A227, 0 2px 8px -2px rgba(184, 134, 11, 0.6);
+}
+.sp-mcell.is-gold .sp-mnum { width: 26px; height: 26px; }
+.sp-wh.is-gold strong { width: 32px; height: 32px; }
+.dc-cell.is-gold > span:first-child { width: 24px; height: 24px; }
+/* today + important: keep today's green, add a gold ring */
+.sp-mcell.is-today.is-gold .sp-mnum, .sp-wh.is-today.is-gold strong { color: #fff; background: #2E6B2C; box-shadow: 0 0 0 2.5px #E3B53B, 0 2px 8px -2px rgba(184, 134, 11, 0.6); }
+.dc-cell.is-sel.is-gold > span:first-child { color: #5C4204; }
+.sp-mday.is-gold .sp-mday-h small { padding: 2px 9px; border-radius: 999px; color: #5C4204; background: linear-gradient(135deg, #FFF3C4, #F2CF5B); box-shadow: 0 0 0 1.5px #C9A227; }
+
+/* legend chips */
+.sp-legend-gold b, .dc-legend-gold b { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; vertical-align: -1px; background: radial-gradient(circle at 35% 30%, #FFF3C4, #F2CF5B 60%, #D9A92B); box-shadow: 0 0 0 1px #C9A227; }
+.sp-stats { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 760px) { .sp-stats { grid-template-columns: repeat(3, 1fr); } }

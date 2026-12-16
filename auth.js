@@ -28,21 +28,34 @@
   var rawSet = Storage.prototype.setItem, rawRemove = Storage.prototype.removeItem;
   function touched(key) {
     if (state.applying || !state.user || typeof key !== 'string' || key.indexOf(PREFIX) !== 0 || SKIP[key]) return;
+    try { rawSet.call(localStorage, dirtyKey(), '1'); } catch (e) { /* blocked */ } // not yet saved to the account
     clearTimeout(state.pushTimer);
     state.pushTimer = setTimeout(push, 1200);
   }
+  function dirtyKey() { return 'acct-unsaved-' + (state.user ? state.user.id : ''); }
+  // leaving the page before the 1.2s timer fires: save right away
+  function flush() { if (state.pushTimer) push(); }
+  window.addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
   Storage.prototype.setItem = function (k, v) { rawSet.call(this, k, v); if (this === window.localStorage) touched(k); };
   Storage.prototype.removeItem = function (k) { rawRemove.call(this, k); if (this === window.localStorage) touched(k); };
 
   function push() {
     if (!state.client || !state.user) return Promise.resolve();
-    clearTimeout(state.pushTimer);
-    return state.client.from(TABLE).upsert({ user_id: state.user.id, data: syncKeys(), updated_at: new Date().toISOString() })
-      .then(function (r) { if (r.error) console.warn('[account] save failed:', r.error.message); });
+    clearTimeout(state.pushTimer); state.pushTimer = null;
+    var payload = syncKeys();
+    return state.client.from(TABLE).upsert({ user_id: state.user.id, data: payload, updated_at: new Date().toISOString() })
+      .then(function (r) {
+        if (r.error) { console.warn('[account] save failed:', r.error.message); return; }
+        // clear the "unsaved" mark only if nothing changed while saving
+        if (JSON.stringify(syncKeys()) === JSON.stringify(payload)) { try { rawRemove.call(localStorage, dirtyKey()); } catch (e) { /* blocked */ } }
+      });
   }
 
   /* first sign-in on this device: account data wins if it has any; otherwise upload what is here */
   function pull() {
+    // this device has changes that never reached the account (page closed mid-save): keep them and save now
+    if (localStorage.getItem(dirtyKey())) return push();
     return state.client.from(TABLE).select('data').eq('user_id', state.user.id).maybeSingle().then(function (r) {
       if (r.error) { console.warn('[account] load failed:', r.error.message); return; }
       var cloud = r.data && r.data.data;

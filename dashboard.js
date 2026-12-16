@@ -271,9 +271,8 @@
   /* ---------- Schedule (same repeat rules as schedule.js) ---------- */
   (function schedule() {
     var events = load('tre-schedule', []); if (!Array.isArray(events)) events = [];
-    var GROUP = { class: 'school', study: 'school', assignment: 'school', shift: 'work', meeting: 'work', task: 'work', personal: 'life', exercise: 'life', rest: 'life', exam: 'important', deadline: 'important', appointment: 'important' };
-    var G = [['school', 'School', '#3a78c2'], ['work', 'Work', '#d99a2b'], ['life', 'Life', '#2f7a3a'], ['important', 'Important', '#b0457f']];
-    var LABEL = { class: 'Class', study: 'Study time', assignment: 'Assignment', shift: 'Work shift', meeting: 'Meeting', task: 'Work task', personal: 'Personal', exercise: 'Exercise', rest: 'Rest / family', exam: 'Exam', deadline: 'Deadline', appointment: 'Appointment' };
+    var KIND = { event: ['Event', '#2E6B2C'], task: ['Task', '#D9773F'], appointment: ['Appointment', '#8C4A72'] };
+    var kindOf = function (e) { return KIND[e.kind] ? e.kind : e.cat === 'appointment' ? 'appointment' : ['task', 'assignment', 'deadline'].indexOf(e.cat) > -1 ? 'task' : 'event'; };
     var toMin = function (t) { var p = String(t || '0:0').split(':'); return (+p[0]) * 60 + (+p[1] || 0); };
     var fromKey = function (k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
     var dn = function (k) { var p = k.split('-'); return Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5; };
@@ -289,7 +288,6 @@
         default: return k === e.date;
       }
     }
-    var COLOR = {}; G.forEach(function (g) { COLOR[g[0]] = g[2]; });
     var fmtT = function (t) { var mm = toMin(t), hh = Math.floor(mm / 60); return ((hh + 11) % 12 + 1) + ':' + pad(mm % 60) + (hh < 12 ? ' AM' : ' PM'); };
     var on = function (k) {
       return events.filter(function (e) { return occurs(e, k); })
@@ -307,15 +305,16 @@
         if (k === ymd(today)) cls += ' is-today';
         if (k === sel) cls += ' is-sel';
         if (list.length) cls += ' has-items';
-        var dots = list.slice(0, 3).map(function (e) { return '<i style="background:' + COLOR[GROUP[e.cat] || 'life'] + '"></i>'; }).join('');
+        if (list.some(function (e) { return e.important; })) cls += ' is-gold';
+        var dots = list.slice(0, 3).map(function (e) { return '<i style="background:' + KIND[kindOf(e)][1] + '"></i>'; }).join('');
         cells += '<button type="button" class="' + cls + '" data-k="' + k + '" aria-pressed="' + (k === sel) + '" aria-label="' +
-          new Date(vy, vm, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ', ' + (list.length ? list.length + (list.length === 1 ? ' item' : ' items') : 'nothing planned') + '">' +
+          new Date(vy, vm, d).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }) + ', ' + (list.length ? list.length + (list.length === 1 ? ' item' : ' items') : 'nothing planned') + (cls.indexOf('is-gold') > -1 ? ', important day' : '') + '">' +
           '<span>' + d + '</span><span class="dc-dots">' + dots + (list.length > 3 ? '<b>+</b>' : '') + '</span></button>';
       }
       var selList = on(sel), selDate = fromKey(sel);
       var items = selList.length ? '<ul class="dc-list">' + selList.map(function (e) {
-        var g = GROUP[e.cat] || 'life';
-        return '<li style="--c:' + COLOR[g] + '"><span class="dc-time">' + (e.allDay ? 'All day' : fmtT(e.start)) + '</span><span class="dc-main"><strong>' + esc(e.title) + '</strong><em>' + (LABEL[e.cat] || '') + (e.note ? ' · ' + esc(e.note) : '') + '</em></span></li>';
+        var t = KIND[kindOf(e)];
+        return '<li style="--c:' + t[1] + '"><span class="dc-time">' + (e.allDay ? 'All day' : fmtT(e.start)) + '</span><span class="dc-main"><strong>' + esc(e.title) + '</strong><em>' + t[0] + (e.important ? ' · Important day' : '') + (e.note ? ' · ' + esc(e.note) : '') + '</em></span></li>';
       }).join('') + '</ul>' : '<p class="dc-free">' + (events.length ? 'Nothing planned.' : 'Your schedule is empty.') + ' <a href="schedule.html">Add something <span aria-hidden="true">&rarr;</span></a></p>';
       box.innerHTML =
         '<div class="dc-top"><button type="button" class="dc-nav" data-step="-1" aria-label="Previous month">&lsaquo;</button>' +
@@ -323,7 +322,7 @@
         '<button type="button" class="dc-nav" data-step="1" aria-label="Next month">&rsaquo;</button></div>' +
         '<div class="dc-dow" aria-hidden="true"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>' +
         '<div class="dc-grid">' + cells + '</div>' +
-        '<div class="dc-legend">' + G.map(function (g) { return '<span><i style="background:' + g[2] + '"></i>' + g[1] + '</span>'; }).join('') + '</div>' +
+        '<div class="dc-legend">' + Object.keys(KIND).map(function (k) { return '<span><i style="background:' + KIND[k][1] + '"></i>' + KIND[k][0] + '</span>'; }).join('') + '<span class="dc-legend-gold"><b aria-hidden="true"></b>Important</span>' + '</div>' +
         '<div class="dc-day"><p class="dc-day-h">' + (sel === ymd(today) ? 'Today, ' : '') + selDate.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) + '</p>' + items + '</div>';
     }
     box.addEventListener('click', function (ev) {
