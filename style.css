@@ -860,3 +860,37 @@ html { scroll-behavior: smooth; }
   .sp-ag { grid-template-columns: 92px 1fr; gap: 10px; }
   .sp-stats { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* ===== Eye-catching "Send a Leaf" button ===== */
+.btn-leaf {
+  position: relative; overflow: hidden; isolation: isolate; gap: 10px;
+  padding-left: 24px; padding-right: 26px; font-weight: 700; letter-spacing: .01em;
+  background: linear-gradient(120deg, #1F5A23 0%, #2E7D32 45%, #6FAF2A 100%);
+  background-size: 180% 100%; background-position: 0% 50%;
+  box-shadow: 0 12px 28px rgba(31, 90, 35, 0.38), 0 0 0 3px rgba(155, 203, 46, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition: background-position .5s ease, transform .25s ease, box-shadow .25s ease;
+  animation: leaf-pulse 2.8s ease-in-out infinite;
+}
+.btn-leaf::after { /* shine that sweeps across */
+  content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; z-index: -1;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg); animation: leaf-shine 3.6s ease-in-out infinite;
+}
+.btn-leaf:hover, .btn-leaf:focus-visible {
+  background-position: 100% 50%; transform: translateY(-3px) scale(1.03);
+  box-shadow: 0 18px 36px rgba(31, 90, 35, 0.45), 0 0 0 5px rgba(155, 203, 46, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.btn-leaf:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.leaf-ico { width: 1.25em; height: 1.25em; flex: none; fill: #C9EC7A; stroke: #1B4320; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; transform-origin: 20% 80%; animation: leaf-sway 2.8s ease-in-out infinite; }
+.btn-leaf .btn-arrow { transition: transform .25s ease; }
+.btn-leaf:hover .btn-arrow { transform: translateX(4px); }
+.btn-leaf:hover .leaf-ico { animation-duration: 1s; }
+.menu-panel .menu-cta { display: flex; align-items: center; justify-content: center; gap: 8px; background: linear-gradient(120deg, #1F5A23, #2E7D32 50%, #6FAF2A); box-shadow: 0 8px 18px rgba(31, 90, 35, 0.3); }
+.menu-panel .menu-cta:hover { background: linear-gradient(120deg, #1A4D1E, #276B2B 50%, #5E9A22); }
+@keyframes leaf-pulse { 0%, 100% { box-shadow: 0 12px 28px rgba(31, 90, 35, 0.38), 0 0 0 3px rgba(155, 203, 46, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35); } 50% { box-shadow: 0 12px 28px rgba(31, 90, 35, 0.38), 0 0 0 9px rgba(155, 203, 46, 0), inset 0 1px 0 rgba(255, 255, 255, 0.35); } }
+@keyframes leaf-shine { 0%, 55% { left: -60%; } 85%, 100% { left: 130%; } }
+@keyframes leaf-sway { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(10deg); } }
+@media (prefers-reduced-motion: reduce) { .btn-leaf, .btn-leaf::after, .leaf-ico { animation: none; } }
+.btn-leaf { padding: 15px 28px 15px 10px; border-radius: 999px; font-size: 16px; background: linear-gradient(120deg, #1C5420 0%, #2E7D32 40%, #7DB61C 100%); background-size: 200% 100%; }
+.btn-leaf .leaf-ico { box-sizing: content-box; width: 18px; height: 18px; padding: 7px; border-radius: 50%; background: #fff; fill: #8CC63F; stroke: #1B4320; box-shadow: 0 2px 8px rgba(20, 56, 28, 0.25); }
+@media (max-width: 600px) { .btn-leaf { padding: 13px 22px 13px 8px; font-size: 15px; } }
