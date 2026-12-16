@@ -72,15 +72,16 @@ button, account menu, sync), `netlify/functions/auth-config.mjs` (hands the brow
      updated_at timestamptz not null default now()
    );
    alter table public.user_data enable row level security;
-   create policy "read own data"   on public.user_data for select using (auth.uid() = user_id);
-   create policy "insert own data" on public.user_data for insert with check (auth.uid() = user_id);
-   create policy "update own data" on public.user_data for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+   grant select, insert, update on public.user_data to authenticated;
+   create policy "read own data"   on public.user_data for select to authenticated using (auth.uid() = user_id);
+   create policy "insert own data" on public.user_data for insert to authenticated with check (auth.uid() = user_id);
+   create policy "update own data" on public.user_data for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
    ```
 
 3. **Authentication > URL Configuration**: set *Site URL* to your Netlify address and add
    `https://YOUR-SITE.netlify.app/login.html` to *Redirect URLs* (used by confirmation and reset emails).
-4. **Project Settings > API**: copy the *Project URL* and the *anon public* key. Never use the `service_role` key.
-5. In Netlify: **Site configuration > Environment variables**, add `SUPABASE_URL` and `SUPABASE_ANON_KEY`, then redeploy.
+4. Copy the *Project URL* (project home page) and the **Publishable key** (**Project Settings > API Keys**, starts with `sb_publishable_`). Never use a secret key (`sb_secret_...`).
+5. In Netlify: **Site configuration > Environment variables**, add `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`, then redeploy.
 
 For testing on localhost without Netlify, put the same two values in `auth-config.local.json`
 (`{"url": "...", "key": "..."}`). That file is git-ignored.

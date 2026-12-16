@@ -4,7 +4,7 @@
    only, from auth-config.local.json (git-ignored). Without settings the site still works on-device. */
 (function () {
   'use strict';
-  var SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+  var SDK = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js';
   var PREFIX = 'tre-', SKIP = { 'tre-schedule-view': 1 };
   var TABLE = 'user_data';
   var state = { client: null, user: null, ready: false, pushTimer: null, applying: false };
