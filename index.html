@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=43">
+  <link rel="stylesheet" href="style.css?v=44">
 </head>
 <body>
   <header class="topbar">
@@ -59,6 +59,29 @@
       </div>
     </section>
 
+    <section class="dash" id="dashboard" aria-labelledby="dash-title">
+      <div class="inquiry-head dash-head">
+        <p class="kicker">Your month at a glance</p>
+        <h2 id="dash-title">This Month</h2>
+        <p id="dash-sub">A quick look at your money, goals and schedule.</p>
+      </div>
+      <div class="dash-grid">
+        <article class="frost dash-card dash-money" aria-labelledby="dm-title">
+          <header class="dash-card-head"><h3 id="dm-title">Money</h3><a href="budget.html">Open Budget <span aria-hidden="true">&rarr;</span></a></header>
+          <div id="dash-money"></div>
+        </article>
+        <article class="frost dash-card" aria-labelledby="dg-title">
+          <header class="dash-card-head"><h3 id="dg-title">Goals</h3><a href="goals.html">Open Goals <span aria-hidden="true">&rarr;</span></a></header>
+          <div id="dash-goals"></div>
+        </article>
+        <article class="frost dash-card" aria-labelledby="ds-title">
+          <header class="dash-card-head"><h3 id="ds-title">Schedule</h3><a href="schedule.html">Open Schedule <span aria-hidden="true">&rarr;</span></a></header>
+          <div id="dash-sched"></div>
+        </article>
+      </div>
+      <p class="dash-note">Only you can see this. It comes from what you've saved on this device.</p>
+    </section>
+
     <section class="inquiry" id="inquiry">
       <div class="inquiry-head">
         <p class="kicker">Get in touch</p>
@@ -93,5 +116,6 @@
   <script src="https://link.msgsndr.com/js/form_embed.js"></script>
   <script src="script.js?v=1"></script>
   <script src="notify.js?v=4"></script>
+  <script src="dashboard.js?v=1"></script>
 </body>
 </html>

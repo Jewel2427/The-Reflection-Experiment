@@ -42,3 +42,9 @@ Never put these values in any file that goes to GitHub. For local testing, copy
 - Repeat options: every day, weekdays, every week, every 2 weeks or every month, with an optional end date. A single day of a repeat can be removed.
 - Week view (time grid; a day-by-day list on phones), Month view with a day list, overlap warnings, "Up next" and hours planned this week.
 - Saved in the browser only (localStorage `tre-schedule`), like Goals and Budget.
+
+## Home: This Month dashboard
+
+`dashboard.js` adds a "This Month" section on the home page. It reads the same browser data as Budget, Goals and Schedule
+(money left, money in/out, top spending, self allowance, savings rate; goals done, perfect days, streak, a bar per day;
+schedule items, hours by type, upcoming exams/deadlines/appointments). Nothing is sent anywhere.
