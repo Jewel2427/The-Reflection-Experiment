@@ -248,30 +248,27 @@
     renderList(list);
   }
 
-  /* First fruit battery: First fruit given this year vs the budget the admin set for the year */
+  /* First fruit: First fruit given this year vs the budget the admin set, shown like the Self Allowance orb (gold) */
   function renderFirstFruit() {
-    if (!$('ff-batt')) return;
+    if (!$('ff-orb')) return;
     var year = String(view.getFullYear());
     var goal = +ffGoals[year] || 0;
     var given = round2(entries.reduce(function (t, e) { return e.type === 'ministry' && e.category === 'First fruit' && e.date.slice(0, 4) === year ? t + e.amount : t; }, 0));
-    var p = goal > 0 ? Math.round(given / goal * 100) : 0, fill = Math.min(p, 100);
-    var b = $('ff-batt');
+    var p = goal > 0 ? Math.round(given / goal * 100) : 0;
+    var level = goal > 0 && given > 0 ? Math.max(8, Math.min(100, Math.round(Math.min(given / goal, 1) * 88))) : 0;
+    var orb = $('ff-orb');
     $('ff-year').textContent = year;
-    $('ff-fill').style.width = fill + '%';
-    $('ff-pct').textContent = goal > 0 ? p + '%' : '\u2014';
-    b.setAttribute('aria-valuenow', fill);
-    b.setAttribute('aria-valuetext', goal > 0 ? money(given) + ' of ' + money(goal) + ' given (' + p + '%)' : 'No budget set');
-    b.classList.toggle('is-empty', fill === 0);
-    b.classList.toggle('is-low', fill > 0 && fill < 25);
-    b.classList.toggle('is-mid', fill >= 25 && fill < 75);
-    b.classList.toggle('is-full', goal > 0 && given >= goal);
-    // lit cells: each of the 5 cells is 20%
-    Array.prototype.forEach.call(b.querySelectorAll('.b-batt-cells i'), function (c, i) { c.classList.toggle('is-on', fill >= (i + 1) * 20 - 10); });
-    $('ff-given').textContent = money(given);
-    $('ff-left-label').textContent = goal > 0 && given > goal ? 'Above budget' : 'Left to give';
-    $('ff-left').textContent = money(goal > 0 ? Math.abs(round2(goal - given)) : 0);
+    $('ff-top').hidden = !goal;
+    $('ff-given').textContent = money(given) + ' given';
+    $('ff-left').textContent = given > goal ? money(round2(given - goal)) + ' above' : money(round2(goal - given)) + ' left';
+    $('ff-label').textContent = goal > 0 && given >= goal ? 'Complete' : 'Given';
+    $('ff-pct').textContent = goal > 0 ? p + '%' : money(given);
+    orb.style.setProperty('--level', level + '%');
+    orb.classList.toggle('is-empty', level === 0);
+    orb.classList.toggle('is-low', level > 0 && level < 72);
+    orb.setAttribute('aria-label', 'First fruit ' + year + ': ' + money(given) + ' given' + (goal > 0 ? ' of ' + money(goal) + ' (' + p + '%)' : ''));
     $('ff-hint').textContent = goal > 0
-      ? (given >= goal ? 'Your First fruit for ' + year + ' is complete. Praise God!' : money(given) + ' of your ' + money(goal) + ' First fruit budget for ' + year + '.')
+      ? (given >= goal ? 'Your First fruit for ' + year + ' is complete. Praise God!' : p + '% of your ' + money(goal) + ' First fruit budget for ' + year + ' given.')
       : 'Set your First fruit budget for ' + year + '. Log giving as Ministry \u2192 First fruit.';
     if (document.activeElement !== $('f-ff')) $('f-ff').value = goal || '';
   }

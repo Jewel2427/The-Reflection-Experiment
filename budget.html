@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=80">
+  <link rel="stylesheet" href="style.css?v=81">
 </head>
 <body>
   <header class="topbar">
@@ -123,27 +123,21 @@
         </section>
 
         <div class="b-side">
-          <!-- First fruit monitor (admin only): this year's First fruit giving vs the yearly budget -->
+          <!-- First fruit (admin only): this year's First fruit giving vs the yearly budget, shown in a gold orb -->
           <section class="frost b-card b-ff admin-only" aria-labelledby="ff-title">
             <h2 class="b-title" id="ff-title">First fruit <span class="b-ff-year" id="ff-year"></span></h2>
-            <div class="b-batt is-empty" id="ff-batt" role="progressbar" aria-label="First fruit given this year" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-              <div class="b-batt-body">
-                <div class="b-batt-fill" id="ff-fill"></div>
-                <div class="b-batt-cells" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-                <strong class="b-batt-pct" id="ff-pct">0%</strong>
-              </div>
-              <span class="b-batt-cap" aria-hidden="true"></span>
-            </div>
-            <div class="b-ff-row">
-              <div><span class="b-save-label">Given</span><strong id="ff-given">0</strong></div>
-              <div><span class="b-save-label" id="ff-left-label">Left to give</span><strong id="ff-left">0</strong></div>
-            </div>
-            <p class="b-hint" id="ff-hint">Set your First fruit budget for the year. Log it as Ministry &rarr; First fruit.</p>
-            <form id="ff-form" class="b-inline" aria-label="First fruit budget for the year">
+            <form id="ff-form" class="b-inline">
               <label class="sr-only" for="f-ff">First fruit budget for the year</label>
               <input id="f-ff" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Budget for the year">
               <button class="b-btn b-btn-sm" type="submit">Save</button>
             </form>
+            <div class="b-meter-top b-ff-top" id="ff-top" hidden><span id="ff-given">0 given</span><span id="ff-left">0 left</span></div>
+            <div class="b-orb b-orb-gold is-empty" id="ff-orb" role="img" aria-label="First fruit given this year">
+              <div class="b-orb-liquid"><span class="b-orb-wave"></span><span class="b-orb-wave b-orb-wave-2"></span></div>
+              <div class="b-orb-glass"></div>
+              <div class="b-orb-text"><div class="b-orb-pill"><span id="ff-label">Given</span><strong id="ff-pct">0%</strong></div></div>
+            </div>
+            <p class="b-hint b-orb-hint" id="ff-hint">Set your First fruit budget for the year. Log it as Ministry &rarr; First fruit.</p>
           </section>
 
           <!-- Monthly spending budget -->
@@ -239,6 +233,6 @@
   <script src="script.js?v=1"></script>
   <script src="auth.js?v=10"></script>
   <script src="notify.js?v=5"></script>
-  <script src="budget.js?v=16"></script>
+  <script src="budget.js?v=17"></script>
 </body>
 </html>
