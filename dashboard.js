@@ -41,6 +41,7 @@
     var earned = r2(entries.reduce(function (s, e) { return e.type === 'income' && e.category === 'Salary' ? s + (+e.amount || 0) : s; }, 0) * 0.10);
     var spentA = r2(entries.reduce(function (s, e) { return e.type === 'expense' && e.category === 'Allowance' ? s + (+e.amount || 0) : s; }, 0));
 
+    if (entries.length) drawChart(entries, m, fmt);
     if (!list.length && !earned) { $('dash-money').innerHTML = empty('No money entries yet for ' + monthName + '.', 'budget.html', 'Add your first entry'); return; }
 
     // where the money went (biggest expense category)
@@ -70,6 +71,103 @@
     if (foot.length) html += '<p class="dash-foot">' + foot.join('<br>') + '</p>';
     $('dash-money').innerHTML = html;
   })();
+
+  /* ---------- 6-month chart: where each month's money went ---------- */
+  var chartArgs, chartTimer, chartW; // no initial values: money() fills these before this line runs
+  window.addEventListener('resize', function () {
+    clearTimeout(chartTimer);
+    chartTimer = setTimeout(function () {
+      var w = $('dm-plot') && $('dm-plot').clientWidth;
+      if (chartArgs && w && Math.abs(w - chartW) > 20) drawChart.apply(null, chartArgs);
+    }, 150);
+  });
+  function drawChart(entries, m, fmt) {
+    chartArgs = [entries, m, fmt];
+    $('dm-tip').hidden = true;
+    var NS = 'http://www.w3.org/2000/svg';
+    var PARTS = [['expense', 'Expenses', '#257de0'], ['debt', 'Debt payments', '#f47230'], ['saving', 'Savings', '#00b894'], ['left', 'Left over', '#C9D6C4']];
+    var months = [];
+    for (var i = 5; i >= 0; i--) {
+      var d = new Date(Y, M - i, 1), key = d.getFullYear() + '-' + pad(d.getMonth() + 1);
+      var o = { key: key, label: d.toLocaleDateString('en-US', { month: 'short' }), full: d.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }), income: 0, expense: 0, debt: 0, saving: 0, n: 0, current: i === 0 };
+      entries.forEach(function (e) { if (e && e.date && e.date.slice(0, 7) === key && o.hasOwnProperty(e.type)) { o[e.type] += +e.amount || 0; o.n++; } });
+      o.out = o.expense + o.debt + o.saving;
+      o.left = Math.max(o.income - o.out, 0);
+      months.push(o);
+    }
+    if (!months.some(function (o) { return o.n; })) return;
+    $('dm-chart-wrap').hidden = false;
+    chartW = $('dm-plot').clientWidth;
+    $('dm-legend').innerHTML = PARTS.map(function (p) { return '<span><i style="background:' + p[2] + '"></i>' + p[1] + '</span>'; }).join('') + '<span><i class="dm-lg-line"></i>Money in</span>';
+
+    var compact;
+    try { compact = new Intl.NumberFormat(undefined, { style: 'currency', currency: fmt.resolvedOptions().currency || 'PHP', notation: 'compact', maximumFractionDigits: 1 }); }
+    catch (e) { compact = { format: function (n) { return Math.round(n / 1000) + 'k'; } }; }
+
+    var plot = $('dm-plot');
+    var W = Math.max(280, Math.round(plot.clientWidth || 560)), H = W < 480 ? 200 : 230, L = W < 400 ? 44 : 52, R = 8, T = 10, B = 28;
+    var max = Math.max.apply(null, months.map(function (o) { return Math.max(o.income, o.out); })) || 1;
+    var step = Math.pow(10, Math.floor(Math.log10(max / 3)));
+    var nice = [1, 2, 2.5, 5, 10].map(function (k) { return k * step; }).filter(function (k) { return max / k <= 4; })[0] || step * 10;
+    var top = Math.ceil(max / nice) * nice;
+    var y = function (v) { return T + (H - T - B) * (1 - v / top); };
+    var slot = (W - L - R) / months.length, bw = Math.min(46, slot * 0.56);
+
+    var svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H); svg.setAttribute('class', 'dm-svg');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Last 6 months: ' + months.map(function (o) { return o.full + ' money in ' + m(o.income) + ', out ' + m(o.out); }).join('; '));
+    var html = '';
+    for (var g = 0; g <= top + 1e-9; g += nice) {
+      html += '<line class="dm-grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(g) + '" y2="' + y(g) + '"/>' +
+        '<text class="dm-axis" x="' + (L - 8) + '" y="' + (y(g) + 4) + '" text-anchor="end">' + (g ? compact.format(g) : '0') + '</text>';
+    }
+    months.forEach(function (o, idx) {
+      var cx = L + slot * idx + slot / 2, x = cx - bw / 2, acc = 0, segs = '';
+      var parts = PARTS.map(function (p) { return [p, o[p[0]]]; }).filter(function (p) { return p[1] > 0; });
+      parts.forEach(function (p, j) {
+        var y0 = y(acc), y1 = y(acc + p[1]), h = Math.max(y0 - y1 - (j < parts.length - 1 ? 2 : 0), 1);
+        var isTop = j === parts.length - 1, r = isTop ? Math.min(4, h / 2) : 0;
+        segs += isTop
+          ? '<path fill="' + p[0][2] + '" d="M' + x + ' ' + (y1 + h) + 'V' + (y1 + r) + 'Q' + x + ' ' + y1 + ' ' + (x + r) + ' ' + y1 + 'H' + (x + bw - r) + 'Q' + (x + bw) + ' ' + y1 + ' ' + (x + bw) + ' ' + (y1 + r) + 'V' + (y1 + h) + 'Z"/>'
+          : '<rect fill="' + p[0][2] + '" x="' + x + '" y="' + y1 + '" width="' + bw + '" height="' + h + '"/>';
+        acc += p[1];
+      });
+      if (o.income > 0 && o.out > o.income) { // overspent: show where money in reached
+        segs += '<line class="dm-inline" x1="' + (x - 5) + '" x2="' + (x + bw + 5) + '" y1="' + y(o.income) + '" y2="' + y(o.income) + '"/>';
+      }
+      if (!o.n) segs += '<text class="dm-none" x="' + cx + '" y="' + (y(0) - 8) + '" text-anchor="middle">—</text>';
+      html += '<g class="dm-col' + (o.current ? ' is-current' : '') + '" data-i="' + idx + '" tabindex="0">' +
+        '<rect class="dm-hit" x="' + (L + slot * idx) + '" y="' + T + '" width="' + slot + '" height="' + (H - T) + '"/>' + segs +
+        '<text class="dm-x" x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle">' + o.label + '</text></g>';
+    });
+    html += '<line class="dm-base" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(0) + '" y2="' + y(0) + '"/>';
+    svg.innerHTML = html;
+    plot.textContent = ''; plot.appendChild(svg);
+
+    var tip = $('dm-tip');
+    function show(g) {
+      var o = months[+g.getAttribute('data-i')];
+      Array.prototype.forEach.call(svg.querySelectorAll('.dm-col'), function (c) { c.classList.toggle('is-dim', c !== g); });
+      var net = o.income - o.out;
+      tip.innerHTML = '<strong>' + o.full + '</strong>' + (o.n ?
+        '<span><i style="background:#2E6B2C"></i>Money in<b>' + m(o.income) + '</b></span>' +
+        PARTS.slice(0, 3).map(function (p) { return '<span><i style="background:' + p[2] + '"></i>' + p[1] + '<b>' + m(o[p[0]]) + '</b></span>'; }).join('') +
+        '<span class="dm-tip-net">' + (net < 0 ? 'Over by' : 'Left over') + '<b>' + m(Math.abs(net)) + '</b></span>' : '<span>No entries</span>');
+      tip.hidden = false;
+      var box = plot.getBoundingClientRect(), gb = g.querySelector('.dm-hit').getBoundingClientRect();
+      var left = gb.left - box.left + gb.width / 2;
+      tip.style.left = Math.min(Math.max(left, 95), box.width - 95) + 'px';
+    }
+    function hide() { tip.hidden = true; Array.prototype.forEach.call(svg.querySelectorAll('.dm-col'), function (c) { c.classList.remove('is-dim'); }); }
+    Array.prototype.forEach.call(svg.querySelectorAll('.dm-col'), function (g) {
+      g.addEventListener('mouseenter', function () { show(g); });
+      g.addEventListener('focus', function () { show(g); });
+      g.addEventListener('click', function () { show(g); });
+      g.addEventListener('mouseleave', hide);
+      g.addEventListener('blur', hide);
+    });
+  }
 
   /* ---------- Goals for this year (tre-year-goals-YYYY), editable right here ---------- */
   (function yearGoals() {

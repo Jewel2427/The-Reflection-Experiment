@@ -46,6 +46,6 @@ Never put these values in any file that goes to GitHub. For local testing, copy
 ## Home: This Month dashboard
 
 `dashboard.js` adds a "This Month" section on the home page. It reads the same browser data as Budget, Goals and Schedule
-(money left, money in/out, top spending, self allowance, savings rate; 
+(money left, money in/out, top spending, self allowance, savings rate, and a 6-month stacked bar chart; 
 a checklist of goals for the year (saved as `tre-year-goals-YYYY`);
 schedule items, hours by type, upcoming exams/deadlines/appointments). Nothing is sent anywhere.
