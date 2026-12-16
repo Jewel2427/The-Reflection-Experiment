@@ -262,7 +262,7 @@
     $('ff-given').textContent = money(given) + ' given';
     $('ff-left').textContent = given > goal ? money(round2(given - goal)) + ' above' : money(round2(goal - given)) + ' left';
     $('ff-label').textContent = goal > 0 && given >= goal ? 'Complete' : 'Given';
-    $('ff-pct').textContent = goal > 0 ? p + '%' : money(given);
+    $('ff-pct').textContent = p + '%'; // always a percentage (0% until a budget is set)
     orb.style.setProperty('--level', level + '%');
     orb.classList.toggle('is-empty', level === 0);
     orb.classList.toggle('is-low', level > 0 && level < 72);
