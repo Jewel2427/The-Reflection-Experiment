@@ -9,6 +9,18 @@
   const kindOf = (e) => (KINDS[e.kind] ? e.kind : e.cat === 'appointment' ? 'appointment' : ['task', 'assignment', 'deadline'].includes(e.cat) ? 'task' : 'event');
   const colorOf = (e) => KIND_COLOR[kindOf(e)];
   const gold = (e) => (e.important ? LEAF_SVG : '');
+  // the optional details for each type: Event = location + notes, Task = deadline + description, Appointment = notes
+  const dueText = (e) => {
+    if (!e.deadline) return '';
+    const d = fromKey(e.deadline).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    return `Due ${d}${e.deadlineTime ? ', ' + fmtT(e.deadlineTime) : ''}`;
+  };
+  const details = (e) => {
+    const t = kindOf(e);
+    if (t === 'task') return [dueText(e), e.desc];
+    if (t === 'event') return [e.location ? '\u{1F4CD} ' + e.location : '', e.note];
+    return [e.note];
+  };
   const REPEAT_LABEL = { daily: 'Every day', weekdays: 'Weekdays', weekly: 'Weekly', biweekly: 'Every 2 weeks', monthly: 'Monthly' };
   const HOUR_PX = 48;
 
@@ -53,14 +65,14 @@
   // ---------- views ----------
   function chip(e, k) {
     return `<button type="button" class="sp-ev" data-id="${e.id}" data-day="${k}" style="--c:${colorOf(e)}">
-      <span class="sp-ev-t">${gold(e)}<span class="sp-kind sp-kind-${kindOf(e)}">${KINDS[kindOf(e)]}</span>${esc(e.title)}</span><span class="sp-ev-m">${fmtRange(e)}</span></button>`;
+      <span class="sp-ev-t">${gold(e)}<span class="sp-kind sp-kind-${kindOf(e)}">${KINDS[kindOf(e)]}</span>${esc(e.title)}</span><span class="sp-ev-m">${fmtRange(e)}${details(e)[0] ? ' · ' + esc(details(e)[0]) : ''}</span></button>`;
   }
 
   function agendaItem(e, k, showDay) {
     const day = showDay ? `<span class="sp-ag-day">${fromKey(k).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}</span>` : '';
     return `<li><button type="button" class="sp-ag" data-id="${e.id}" data-day="${k}" style="--c:${colorOf(e)}">
       <span class="sp-ag-time">${day}${fmtRange(e)}</span>
-      <span class="sp-ag-main"><strong>${gold(e)}<span class="sp-kind sp-kind-${kindOf(e)}">${KINDS[kindOf(e)]}</span>${esc(e.title)}</strong><span>${[e.important ? 'Important day' : '', e.repeat && e.repeat !== 'none' ? REPEAT_LABEL[e.repeat] : '', e.note ? esc(e.note) : ''].filter(Boolean).join(' · ') || '&nbsp;'}</span></span>
+      <span class="sp-ag-main"><strong>${gold(e)}<span class="sp-kind sp-kind-${kindOf(e)}">${KINDS[kindOf(e)]}</span>${esc(e.title)}</strong><span>${[e.important ? 'Important day' : '', e.repeat && e.repeat !== 'none' ? REPEAT_LABEL[e.repeat] : ''].concat(details(e).map((x) => x && esc(x))).filter(Boolean).join(' · ') || '&nbsp;'}</span></span>
     </button></li>`;
   }
 
@@ -198,6 +210,8 @@
     `<span class="sp-legend-gold"><b aria-hidden="true"></b>Important day</span>`;
 
   function syncForm() {
+    const kind = form.kind.value || 'event';
+    form.querySelectorAll('.sp-extra').forEach((box) => { box.hidden = box.dataset.for !== kind; });
     const allDay = form.allDay.checked;
     form.start.disabled = form.end.disabled = allDay;
     $('sp-until-wrap').hidden = form.repeat.value === 'none';
@@ -238,7 +252,9 @@
     editing = { id, day };
     form.title.value = e.title; form.kind.value = kindOf(e); form.important.checked = !!e.important; form.date.value = e.date;
     form.start.value = e.start; form.end.value = e.end; form.allDay.checked = !!e.allDay;
-    form.repeat.value = e.repeat || 'none'; form.until.value = e.until || ''; form.note.value = e.note || '';
+    form.repeat.value = e.repeat || 'none'; form.until.value = e.until || '';
+    form.location.value = e.location || ''; form.note.value = form.apptNote.value = e.note || '';
+    form.deadline.value = e.deadline || ''; form.deadlineTime.value = e.deadlineTime || ''; form.desc.value = e.desc || '';
     $('sp-form-title').textContent = 'Edit';
     $('sp-save').textContent = 'Save changes';
     $('sp-cancel').hidden = false; $('sp-del-wrap').hidden = false;
@@ -256,8 +272,15 @@
     const d = {
       title: form.title.value.trim(), kind: form.kind.value || 'event', important: form.important.checked, date: form.date.value,
       start: form.start.value || '09:00', end: form.end.value || '10:00', allDay: form.allDay.checked,
-      repeat: form.repeat.value, until: form.repeat.value === 'none' ? '' : form.until.value, note: form.note.value.trim(),
+      repeat: form.repeat.value, until: form.repeat.value === 'none' ? '' : form.until.value,
     };
+    // keep only the details that belong to the chosen type
+    const kind = d.kind;
+    d.location = kind === 'event' ? form.location.value.trim() : '';
+    d.note = kind === 'event' ? form.note.value.trim() : kind === 'appointment' ? form.apptNote.value.trim() : '';
+    d.deadline = kind === 'task' ? form.deadline.value : '';
+    d.deadlineTime = kind === 'task' && form.deadline.value ? form.deadlineTime.value : '';
+    d.desc = kind === 'task' ? form.desc.value.trim() : '';
     if (!d.title || !d.date) { form.reportValidity(); return; }
     if (!d.allDay && toMin(d.end) <= toMin(d.start)) { msg.textContent = 'The end time needs to be after the start time.'; form.end.focus(); return; }
     if (d.until && d.until < d.date) { msg.textContent = 'The "Until" date needs to be after the start date.'; return; }

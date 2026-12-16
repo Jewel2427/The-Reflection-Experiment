@@ -272,6 +272,13 @@
   (function schedule() {
     var events = load('tre-schedule', []); if (!Array.isArray(events)) events = [];
     var KIND = { event: ['Event', '#2E6B2C'], task: ['Task', '#D9773F'], appointment: ['Appointment', '#8C4A72'] };
+    // same optional details as the Schedule page
+    function extra(e) {
+      var k = kindOf(e);
+      if (k === 'task') return [e.deadline ? 'Due ' + fromKey(e.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + (e.deadlineTime ? ', ' + fmtT(e.deadlineTime) : '') : '', e.desc];
+      if (k === 'event') return [e.location, e.note];
+      return [e.note];
+    }
     var kindOf = function (e) { return KIND[e.kind] ? e.kind : e.cat === 'appointment' ? 'appointment' : ['task', 'assignment', 'deadline'].indexOf(e.cat) > -1 ? 'task' : 'event'; };
     var toMin = function (t) { var p = String(t || '0:0').split(':'); return (+p[0]) * 60 + (+p[1] || 0); };
     var fromKey = function (k) { var p = k.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
@@ -314,7 +321,7 @@
       var selList = on(sel), selDate = fromKey(sel);
       var items = selList.length ? '<ul class="dc-list">' + selList.map(function (e) {
         var t = KIND[kindOf(e)];
-        return '<li style="--c:' + t[1] + '"><span class="dc-time">' + (e.allDay ? 'All day' : fmtT(e.start)) + '</span><span class="dc-main"><strong>' + esc(e.title) + '</strong><em>' + t[0] + (e.important ? ' · Important day' : '') + (e.note ? ' · ' + esc(e.note) : '') + '</em></span></li>';
+        return '<li style="--c:' + t[1] + '"><span class="dc-time">' + (e.allDay ? 'All day' : fmtT(e.start)) + '</span><span class="dc-main"><strong>' + esc(e.title) + '</strong><em>' + [t[0], e.important ? 'Important day' : ''].concat(extra(e).map(function (x) { return x && esc(x); })).filter(Boolean).join(' · ') + '</em></span></li>';
       }).join('') + '</ul>' : '<p class="dc-free">' + (events.length ? 'Nothing planned.' : 'Your schedule is empty.') + ' <a href="schedule.html">Add something <span aria-hidden="true">&rarr;</span></a></p>';
       box.innerHTML =
         '<div class="dc-top"><button type="button" class="dc-nav" data-step="-1" aria-label="Previous month">&lsaquo;</button>' +

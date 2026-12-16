@@ -1378,3 +1378,10 @@ html:not(.is-locked) .members-lock { display: none; }
 .sp-legend-gold b, .dc-legend-gold b { display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; vertical-align: -1px; background: radial-gradient(circle at 35% 30%, #FFF3C4, #F2CF5B 60%, #D9A92B); box-shadow: 0 0 0 1px #C9A227; }
 .sp-stats { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 760px) { .sp-stats { grid-template-columns: repeat(3, 1fr); } }
+
+/* ===== Schedule: details per type ===== */
+.sp-extra { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 14px; border-radius: 14px; background: rgba(238, 246, 226, 0.6); border: 1px solid rgba(46, 107, 44, 0.12); }
+.sp-extra[hidden] { display: none; }
+.b-form textarea { width: 100%; padding: 12px 14px; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 400; line-height: 1.45; color: #1C3320; background: rgba(255, 255, 255, 0.88); border: 1.5px solid rgba(46, 107, 44, 0.22); outline: none; resize: vertical; min-height: 64px; }
+.b-form textarea:focus { border-color: #2E6B2C; box-shadow: 0 0 0 4px rgba(46, 107, 44, 0.15); }
+@media (max-width: 560px) { .sp-extra { grid-template-columns: 1fr; padding: 12px; } }

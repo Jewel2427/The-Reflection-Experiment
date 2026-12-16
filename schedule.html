@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Playfair+Display:ital,wght@1,500;1,600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=72">
+  <link rel="stylesheet" href="style.css?v=73">
 </head>
 <body>
   <header class="topbar">
@@ -104,7 +104,19 @@
               <option value="monthly">Every month</option>
             </select></label>
             <label class="b-field" id="sp-until-wrap" hidden><span>Until <em>(optional)</em></span><input type="date" name="until"></label>
-            <label class="b-field b-field-wide"><span>Where / notes <em>(optional)</em></span><input name="note" maxlength="140" placeholder="Room 204, Zoom link, bring ID..."></label>
+            <!-- extra details, depending on the type -->
+            <div class="sp-extra b-field-wide" data-for="event">
+              <label class="b-field b-field-wide"><span>Location <em>(optional)</em></span><input name="location" maxlength="100" placeholder="e.g. Room 204, SM Megamall, Zoom link"></label>
+              <label class="b-field b-field-wide"><span>Notes <em>(optional)</em></span><textarea name="note" maxlength="300" rows="2" placeholder="Anything to remember: dress code, who's coming..."></textarea></label>
+            </div>
+            <div class="sp-extra b-field-wide" data-for="task" hidden>
+              <label class="b-field"><span>Deadline <em>(optional)</em></span><input type="date" name="deadline"></label>
+              <label class="b-field"><span>Due by <em>(optional)</em></span><input type="time" name="deadlineTime" step="300"></label>
+              <label class="b-field b-field-wide"><span>Description <em>(optional)</em></span><textarea name="desc" maxlength="300" rows="2" placeholder="What needs to be done?"></textarea></label>
+            </div>
+            <div class="sp-extra b-field-wide" data-for="appointment" hidden>
+              <label class="b-field b-field-wide"><span>Notes <em>(optional)</em></span><textarea name="apptNote" maxlength="300" rows="2" placeholder="Doctor's name, what to bring, questions to ask..."></textarea></label>
+            </div>
             <p class="sp-warn b-field-wide" id="sp-warn" role="status" hidden></p>
             <div class="sp-actions b-field-wide">
               <button class="b-btn" type="submit" id="sp-save">Add to schedule</button>
@@ -122,7 +134,7 @@
           <h2 class="b-title" id="sp-next-title">Up next</h2>
           <div class="sp-stats" id="sp-stats"></div>
           <ul class="sp-agenda" id="sp-upnext"></ul>
-          <p class="sp-note">Your schedule is saved on this device only.</p>
+          <p class="sp-note">Your schedule is saved to your account.</p>
         </section>
       </div>
     </div>
@@ -131,6 +143,6 @@
   <script src="script.js?v=1"></script>
   <script src="auth.js?v=10"></script>
   <script src="notify.js?v=5"></script>
-  <script src="schedule.js?v=6"></script>
+  <script src="schedule.js?v=7"></script>
 </body>
 </html>
