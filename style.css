@@ -1391,3 +1391,16 @@ html:not(.is-locked) .members-lock { display: none; }
 .sp-kind-task { color: #fff; background: #2E6B2C; }
 .sp-kind-appointment { color: #3E5410; background: #E4EFC2; }
 .sp-kind-task { color: #fff; background: #2F7DA0; } /* Task = blue */
+
+/* ===== Golden leaf: round icon button next to the title (events only) ===== */
+.sp-title-row { display: flex; align-items: flex-end; gap: 10px; }
+.sp-title-row .b-field { flex: 1; min-width: 0; }
+.sp-leafbtn { position: relative; flex: none; display: block; cursor: pointer; }
+.sp-leafbtn[hidden] { display: none; }
+.sp-leafbtn input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.sp-leafbtn span { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid rgba(201, 162, 39, 0.55); background: rgba(255, 252, 240, 0.9); transition: background .2s, border-color .2s, box-shadow .2s, transform .2s; }
+.sp-leafbtn svg { width: 24px; height: 24px; fill: none; stroke: #B8860B; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; transition: transform .25s; }
+.sp-leafbtn:hover span { border-color: #C9A227; transform: translateY(-1px); }
+.sp-leafbtn input:checked + span { border-color: #C9A227; background: radial-gradient(circle at 35% 30%, #FFF3C4, #F2CF5B 60%, #D9A92B); box-shadow: 0 6px 16px -6px rgba(184, 134, 11, 0.75); }
+.sp-leafbtn input:checked + span svg { fill: #FFF8DC; stroke: #8A6205; transform: rotate(-12deg) scale(1.05); }
+.sp-leafbtn input:focus-visible + span { outline: 3px solid #E3B53B; outline-offset: 2px; }

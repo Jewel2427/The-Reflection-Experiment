@@ -212,6 +212,7 @@
   function syncForm() {
     const kind = form.kind.value || 'event';
     form.querySelectorAll('.sp-extra').forEach((box) => { box.hidden = box.dataset.for !== kind; });
+    $('sp-leafbtn').hidden = kind !== 'event'; // golden leaf is for events only
     const allDay = form.allDay.checked;
     form.start.disabled = form.end.disabled = allDay;
     $('sp-until-wrap').hidden = form.repeat.value === 'none';
@@ -270,7 +271,7 @@
     ev.preventDefault();
     const msg = $('sp-msg');
     const d = {
-      title: form.title.value.trim(), kind: form.kind.value || 'event', important: form.important.checked, date: form.date.value,
+      title: form.title.value.trim(), kind: form.kind.value || 'event', important: (form.kind.value || 'event') === 'event' && form.important.checked, date: form.date.value,
       start: form.start.value || '09:00', end: form.end.value || '10:00', allDay: form.allDay.checked,
       repeat: form.repeat.value, until: form.repeat.value === 'none' ? '' : form.until.value,
     };
