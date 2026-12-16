@@ -267,9 +267,6 @@
     orb.classList.toggle('is-empty', level === 0);
     orb.classList.toggle('is-low', level > 0 && level < 72);
     orb.setAttribute('aria-label', 'First fruit ' + year + ': ' + money(given) + ' given' + (goal > 0 ? ' of ' + money(goal) + ' (' + p + '%)' : ''));
-    $('ff-hint').textContent = goal > 0
-      ? (given >= goal ? 'Your First fruit for ' + year + ' is complete. Praise God!' : p + '% of your ' + money(goal) + ' First fruit goal for ' + year + ' given.')
-      : 'Set your First fruit goal for ' + year + '. Log giving as Ministry \u2192 First fruit.';
     if (document.activeElement !== $('f-ff')) $('f-ff').value = goal || '';
   }
 

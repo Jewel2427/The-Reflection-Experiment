@@ -1437,3 +1437,8 @@ html:not(.is-admin) .admin-only { display: none !important; }
 /* Self Allowance orb: no white tile either */
 .b-orb .b-orb-pill { padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .b-orb:not(.b-orb-gold) .b-orb-text span, .b-orb:not(.b-orb-gold) .b-orb-text strong { text-shadow: 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 10px rgba(240, 247, 236, 0.95); }
+/* First fruit verse (Proverbs 3:9) in golden script */
+.b-ff-verse { margin: 12px 4px 2px; text-align: center; font-family: "Great Vibes", "Playfair Display", cursive; font-size: 25px; line-height: 1.25;
+  background: linear-gradient(180deg, #D9B23E 0%, #B8860B 55%, #8A6205 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.b-ff-verse .b-ff-lord { font-family: "Cormorant Garamond", serif; font-variant: small-caps; font-size: .8em; font-weight: 600; letter-spacing: .04em; }
+.b-ff-verse cite { display: block; margin-top: 4px; font-family: "Cormorant Garamond", serif; font-size: 14px; font-style: italic; font-weight: 600; letter-spacing: .03em; color: #8A6205; -webkit-text-fill-color: #8A6205; }
