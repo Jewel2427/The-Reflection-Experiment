@@ -1158,3 +1158,12 @@ html { scroll-behavior: smooth; }
 .dm-donut-foot:empty { display: none; }
 @media (max-width: 1100px) { .dm-wrap { grid-template-columns: minmax(260px, 1fr) 1.5fr; } #dm-chart-wrap { grid-column: auto; } }
 @media (max-width: 760px) { .dm-wrap { grid-template-columns: 1fr; } }
+/* money card: "At a glance" notes card */
+.dm-notes { grid-column: 1 / -1; }
+.dm-notes[hidden] { display: none; }
+.dm-notes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin: 10px 0 8px; }
+.dm-note { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 12px 14px 12px 18px; border-radius: 14px; background: rgba(255, 255, 255, 0.7); border: 1px solid rgba(46, 107, 44, 0.1); overflow: hidden; }
+.dm-note::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--c); }
+.dm-note span { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5E7562; }
+.dm-note strong { font-family: "Fraunces", Georgia, serif; font-size: 22px; font-weight: 600; line-height: 1.2; color: var(--forest); overflow-wrap: anywhere; }
+.dm-note small { font-size: 12px; color: #5E7562; }

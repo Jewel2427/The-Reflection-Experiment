@@ -54,16 +54,20 @@
       ['Expenses', exp, '#D9773F'], ['Debt payments', debt, '#8C4A72'], ['Savings', saved, '#3A92B8'], ['Left', Math.max(left, 0), '#CFE0C3']
     ].filter(function (p) { return p[1] > 0; });
 
-    var foot = [];
-    if (top) foot.push('Most spent on <strong>' + esc(top) + '</strong> (' + m(cats[top]) + ')');
-    if (earned) foot.push('Self allowance left: <strong>' + (earned - spentA < 0 ? '−' : '') + m(Math.abs(r2(earned - spentA))) + '</strong>');
-    if (income) foot.push('Savings rate: <strong>' + Math.round(saved / income * 100) + '%</strong>');
+    var notes = [];
+    if (top) notes.push(['Most spent on', esc(top), m(cats[top]) + ' this month', '#D9773F']);
+    if (earned) notes.push(['Self allowance left', (earned - spentA < 0 ? '−' : '') + m(Math.abs(r2(earned - spentA))), '10% of your salary, minus Allowance', '#2E6B2C']);
+    if (income) notes.push(['Savings rate', Math.round(saved / income * 100) + '%', m(saved) + ' of ' + m(income) + ' saved', '#3A92B8']);
+    var notesHtml = notes.map(function (n) {
+      return '<div class="dm-note" style="--c:' + n[3] + '"><span>' + n[0] + '</span><strong>' + n[1] + '</strong><small>' + n[2] + '</small></div>';
+    }).join('');
+    $('dm-notes-grid').innerHTML = notesHtml;
+    $('dm-notes').hidden = !notes.length;
     $('dash-money').innerHTML = ''; $('dash-money').hidden = true; // the donut now shows this month's numbers
-    $('dm-donut-foot').innerHTML = foot.join('<br>');
     drawDonut(income, exp, debt, saved, left, m);
     if ($('dm-donut-wrap').hidden) { // nothing logged this month yet: keep the allowance note visible
       $('dash-money').hidden = false;
-      $('dash-money').innerHTML = empty('No money entries yet for ' + monthName + '.', 'budget.html', 'Add an entry') + (foot.length ? '<p class="dash-foot">' + foot.join('<br>') + '</p>' : '');
+      $('dash-money').innerHTML = empty('No money entries yet for ' + monthName + '.', 'budget.html', 'Add an entry');
     }
     if (chartArgs && Math.abs($('dm-plot').clientWidth - chartW) > 4) drawChart.apply(null, chartArgs); // donut changed the layout
   })();
