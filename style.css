@@ -1315,3 +1315,9 @@ html:not(.is-locked) .members-lock { display: none; }
 .members-lock p { margin: 0 0 20px; line-height: 1.55; color: #3F5A43; }
 .members-lock-btns { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; }
 .members-lock-btns .b-btn { text-decoration: none; }
+
+/* ===== Nav links on the right, next to the menu button ===== */
+@media (min-width: 761px) {
+  .topbar { grid-template-columns: 1fr auto auto; gap: 18px; }
+  .topbar .nav { justify-self: end; }
+}
