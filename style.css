@@ -1442,3 +1442,17 @@ html:not(.is-admin) .admin-only { display: none !important; }
   background: linear-gradient(180deg, #D9B23E 0%, #B8860B 55%, #8A6205 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .b-ff-verse .b-ff-lord { font-family: "Cormorant Garamond", serif; font-variant: small-caps; font-size: .8em; font-weight: 600; letter-spacing: .04em; }
 .b-ff-verse cite { display: block; margin-top: 4px; font-family: "Cormorant Garamond", serif; font-size: 14px; font-style: italic; font-weight: 600; letter-spacing: .03em; color: #8A6205; -webkit-text-fill-color: #8A6205; }
+
+/* holiday names: hidden on the calendar, shown as a tooltip on hover / focus / selected date */
+.sp-mcell, .sp-wh { position: relative; }
+.sp-mcell .sp-hol, .sp-wh .sp-hol { position: absolute; z-index: 20; top: calc(100% - 6px); left: 50%; display: block; width: max-content; max-width: 170px; margin: 0; padding: 5px 9px; border-radius: 8px; font-size: 11.5px; font-weight: 600; line-height: 1.3; text-align: center; white-space: normal; color: #fff; background: #C62828; box-shadow: 0 6px 16px rgba(120, 20, 20, 0.25); opacity: 0; visibility: hidden; pointer-events: none; transform: translate(-50%, 4px); transition: opacity .15s, transform .15s, visibility .15s; }
+.sp-mcell:nth-child(7n+1) .sp-hol { left: 4px; transform: translate(0, 4px); }
+.sp-mcell:nth-child(7n) .sp-hol { left: auto; right: 4px; transform: translate(0, 4px); }
+.sp-mcell.is-holiday:hover .sp-hol, .sp-mcell.is-holiday:focus-visible .sp-hol, .sp-mcell.is-holiday.is-sel .sp-hol,
+.sp-wh.is-holiday:hover .sp-hol, .sp-wh.is-holiday:focus .sp-hol { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+.sp-mcell:nth-child(7n+1).is-holiday:hover .sp-hol, .sp-mcell:nth-child(7n+1).is-holiday:focus-visible .sp-hol, .sp-mcell:nth-child(7n+1).is-holiday.is-sel .sp-hol,
+.sp-mcell:nth-child(7n).is-holiday:hover .sp-hol, .sp-mcell:nth-child(7n).is-holiday:focus-visible .sp-hol, .sp-mcell:nth-child(7n).is-holiday.is-sel .sp-hol { transform: translate(0, 0); }
+.sp-wh.is-holiday { cursor: help; outline: 0; }
+.sp-mcell:nth-last-child(-n+7) .sp-hol { top: auto; bottom: calc(100% - 6px); }
+.sp-wh:last-child .sp-hol { left: auto; right: 2px; transform: translate(0, 4px); }
+.sp-wh:last-child.is-holiday:hover .sp-hol, .sp-wh:last-child.is-holiday:focus .sp-hol { transform: translate(0, 0); }

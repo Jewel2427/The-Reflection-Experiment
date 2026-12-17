@@ -107,7 +107,7 @@
 
     const head = days.map((d) => {
       const k = keyOf(d);
-      return `<div class="sp-wh${k === today ? ' is-today' : ''}${isGoldDay(k) ? ' is-gold' : ''}${holiday(k) ? ' is-holiday' : ''}"${holiday(k) ? ` title="${esc(holiday(k))}"` : ''}><span>${d.toLocaleDateString('en-US', { weekday: 'short' })}</span><strong>${d.getDate()}</strong>${holiday(k) ? `<em class="sp-hol">${esc(holiday(k))}</em>` : ''}</div>`;
+      return `<div class="sp-wh${k === today ? ' is-today' : ''}${isGoldDay(k) ? ' is-gold' : ''}${holiday(k) ? ' is-holiday' : ''}" tabindex="${holiday(k) ? 0 : -1}"><span>${d.toLocaleDateString('en-US', { weekday: 'short' })}</span><strong>${d.getDate()}</strong>${holiday(k) ? `<em class="sp-hol" role="tooltip">${esc(holiday(k))}</em>` : ''}</div>`;
     }).join('');
     const allDay = days.map((d) => {
       const k = keyOf(d), list = eventsOn(k).filter((e) => e.allDay);
@@ -166,8 +166,8 @@
       if (hol) cls.push('is-holiday');
       const items = list.slice(0, 3).map((e) => `<span class="sp-mchip" style="--c:${colorOf(e)}">${e.allDay ? '' : fmtT(e.start).replace(':00', '').replace(' ', '').toLowerCase() + ' '}${esc(e.title)}</span>`).join('');
       const dots = list.slice(0, 4).map((e) => `<i style="--c:${colorOf(e)}"></i>`).join('');
-      cells += `<button type="button" class="${cls.join(' ')}" data-sel="${k}" aria-label="${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${list.length} ${list.length === 1 ? 'item' : 'items'}${isGoldDay(k) ? ', important day' : ''}${hol ? ', holiday: ' + esc(hol) : ''}"${hol ? ` title="${esc(hol)}"` : ''}>
-        <span class="sp-mnum">${d.getDate()}</span>${hol ? `<span class="sp-hol">${esc(hol)}</span>` : ''}<span class="sp-mitems">${items}${list.length > 3 ? `<span class="sp-more">+${list.length - 3} more</span>` : ''}</span><span class="sp-dots">${dots}</span></button>`;
+      cells += `<button type="button" class="${cls.join(' ')}" data-sel="${k}" aria-label="${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}, ${list.length} ${list.length === 1 ? 'item' : 'items'}${isGoldDay(k) ? ', important day' : ''}${hol ? ', holiday: ' + esc(hol) : ''}">
+        <span class="sp-mnum">${d.getDate()}</span>${hol ? `<span class="sp-hol" role="tooltip">${esc(hol)}</span>` : ''}<span class="sp-mitems">${items}${list.length > 3 ? `<span class="sp-more">+${list.length - 3} more</span>` : ''}</span><span class="sp-dots">${dots}</span></button>`;
     }
     $('sp-view').innerHTML = `<div class="sp-month"><div class="sp-mdow">${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => `<span>${d}</span>`).join('')}</div><div class="sp-mgrid">${cells}</div></div>`;
   }
