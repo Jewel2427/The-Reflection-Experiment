@@ -1473,3 +1473,35 @@ html:not(.is-admin) .admin-only { display: none !important; }
 .b-edit-msg { margin: 0; font-size: 12.5px; color: #8A2A22; }
 .b-edit-msg:empty { display: none; }
 @media (max-width: 560px) { .b-edit-form { grid-template-columns: 1fr 1fr; } .b-edit-form .b-field:nth-child(3) { grid-column: 1 / -1; } }
+
+/* daily entries as a ledger table: Date, Type, Description, Cash in, Cash out, Balance */
+.b-ledger-wrap { margin-top: 12px; }
+.b-ledger { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; color: #1C3320; }
+.b-ledger th { padding: 8px 10px; font-size: 12px; font-weight: 600; letter-spacing: .02em; text-align: left; color: #4A5E4D; border-bottom: 1px solid rgba(46, 107, 44, 0.2); white-space: nowrap; }
+.b-ledger td { padding: 10px; vertical-align: middle; border-bottom: 1px solid rgba(46, 107, 44, 0.08); background: rgba(255, 255, 255, 0.6); }
+.b-ledger .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.b-lrow:hover td { background: rgba(255, 255, 255, 0.9); }
+.b-l-date { white-space: nowrap; color: #4A5E4D; }
+.b-l-type { white-space: nowrap; }
+.b-l-type .b-sw { display: inline-block; width: 9px; height: 9px; margin-right: 7px; border-radius: 50%; vertical-align: 0; }
+.b-l-desc strong { display: block; font-weight: 600; }
+.b-l-desc span { display: block; font-size: 12px; color: #5A6E5D; }
+.b-l-in { font-weight: 600; color: #006c10; }
+.b-l-out { color: #1C3320; }
+.b-l-bal { font-weight: 600; }
+.b-l-bal.is-neg { color: #B3261E; }
+.b-l-act { width: 1%; text-align: right; }
+.b-lrow-edit > td { padding: 8px 0; background: transparent; border-bottom: 0; }
+@media (max-width: 700px) {
+  .b-ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .b-ledger, .b-ledger tbody { display: block; }
+  .b-lrow { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 10px; margin-bottom: 8px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.75); border: 1px solid rgba(11, 11, 11, 0.05); }
+  .b-lrow-edit { display: block; margin-bottom: 8px; } .b-lrow-edit > td { display: block; padding: 0; }
+  .b-lrow td { display: block; padding: 0; border: 0; background: transparent; }
+  .b-lrow:hover td { background: transparent; }
+  .b-lrow td.is-num { text-align: left; }
+  .b-lrow td::before { content: attr(data-label); display: block; font-size: 10.5px; font-weight: 600; letter-spacing: .03em; text-transform: uppercase; color: #7D8F80; }
+  .b-l-date { grid-column: 1; grid-row: 1; } .b-l-type { grid-column: 2; grid-row: 1; }
+  .b-l-act { grid-column: 3; grid-row: 1; width: auto; align-self: start; text-align: right; }
+  .b-l-desc { grid-column: 1 / 4; }
+}

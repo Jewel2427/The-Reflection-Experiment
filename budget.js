@@ -308,39 +308,52 @@
 
   function renderList(list) {
     var box = $('days'); box.textContent = '';
-    var shown = list.filter(function (e) { return listFilter === 'all' || e.type === listFilter; })
-      .sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (b.created || 0) - (a.created || 0); });
+    // running balance over the whole month (cash in adds, everything else is cash out), oldest first
+    var ordered = list.slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : (a.created || 0) - (b.created || 0); });
+    var bal = 0, balOf = {};
+    ordered.forEach(function (e) { bal = round2(bal + (e.type === 'income' ? e.amount : -e.amount)); balOf[e.id] = bal; });
+    var shown = ordered.filter(function (e) { return listFilter === 'all' || e.type === listFilter; });
     $('list-empty').hidden = shown.length > 0;
     $('list-empty').textContent = list.length ? 'Nothing to show for this filter.' : 'No entries this month yet. Add your income and first expense above.';
-    var groups = {};
-    shown.forEach(function (e) { (groups[e.date] = groups[e.date] || []).push(e); });
-    Object.keys(groups).forEach(function (date) {
-      var items = groups[date];
-      var sec = el('div', 'b-day');
-      var head = el('div', 'b-day-head');
-      var label = date === ymd(today) ? 'Today' : parseYmd(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
-      var dayExp = sum(items, 'expense');
-      head.append(el('strong', null, label), el('span', null, dayExp ? money(dayExp) + ' spent' : ''));
-      var ul = el('ul', 'b-entries');
-      items.forEach(function (e) {
-        var li = el('li', 'b-entry');
-        var sw = el('i', 'b-sw'); sw.style.background = TYPES[e.type].color;
-        var txt = el('div', 'b-entry-text');
-        txt.append(el('strong', null, e.category), el('span', null, TYPES[e.type].label + (e.note ? ' · ' + e.note : '')));
-        var amt = el('span', 'b-entry-amt' + (e.type === 'income' ? ' is-in' : ''), (e.type === 'income' ? '+' : '−') + money(e.amount));
-        if (e.id === editingId) { ul.appendChild(editRow(e)); return; }
-        var edit = el('button', 'b-edit', 'Edit'); edit.type = 'button'; edit.setAttribute('aria-label', 'Edit ' + e.category + ' ' + money(e.amount));
-        edit.addEventListener('click', function () { editingId = e.id; renderList(monthEntries()); var f = $('ed-amount'); if (f) f.focus(); });
-        li.append(sw, txt, amt, edit); ul.appendChild(li);
-      });
-      sec.append(head, ul); box.appendChild(sec);
+    if (!shown.length) return;
+    var table = el('table', 'b-ledger');
+    var thead = el('thead'), hr = el('tr');
+    ['Date', 'Type', 'Description', 'Cash in', 'Cash out', 'Balance', ''].forEach(function (h, i) {
+      var th = el('th', i >= 3 && i <= 5 ? 'is-num' : null, h); th.scope = 'col';
+      if (i === 6) th.appendChild(el('span', 'sr-only', 'Actions'));
+      hr.appendChild(th);
     });
+    thead.appendChild(hr);
+    var tbody = el('tbody');
+    shown.forEach(function (e) {
+      if (e.id === editingId) { tbody.appendChild(editRow(e)); return; }
+      var tr = el('tr', 'b-lrow');
+      var isIn = e.type === 'income';
+      var dateLabel = e.date === ymd(today) ? 'Today' : parseYmd(e.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      var tdDate = el('td', 'b-l-date', dateLabel); tdDate.setAttribute('data-label', 'Date');
+      var tdType = el('td', 'b-l-type'); tdType.setAttribute('data-label', 'Type');
+      var sw = el('i', 'b-sw'); sw.style.background = TYPES[e.type].color; tdType.append(sw, el('span', null, TYPES[e.type].label));
+      var tdDesc = el('td', 'b-l-desc'); tdDesc.setAttribute('data-label', 'Description');
+      tdDesc.append(el('strong', null, e.category)); if (e.note) tdDesc.append(el('span', null, e.note));
+      var tdIn = el('td', 'is-num b-l-in', isIn ? money(e.amount) : ''); tdIn.setAttribute('data-label', 'Cash in');
+      var tdOut = el('td', 'is-num b-l-out', isIn ? '' : money(e.amount)); tdOut.setAttribute('data-label', 'Cash out');
+      var b = balOf[e.id];
+      var tdBal = el('td', 'is-num b-l-bal' + (b < 0 ? ' is-neg' : ''), (b < 0 ? '−' : '') + money(Math.abs(b))); tdBal.setAttribute('data-label', 'Balance');
+      var tdAct = el('td', 'b-l-act');
+      var edit = el('button', 'b-edit', 'Edit'); edit.type = 'button'; edit.setAttribute('aria-label', 'Edit ' + e.category + ' ' + money(e.amount));
+      edit.addEventListener('click', function () { editingId = e.id; renderList(monthEntries()); var f = $('ed-amount'); if (f) f.focus(); });
+      tdAct.appendChild(edit);
+      tr.append(tdDate, tdType, tdDesc, tdIn, tdOut, tdBal, tdAct);
+      tbody.appendChild(tr);
+    });
+    table.append(thead, tbody);
+    var wrap = el('div', 'b-ledger-wrap'); wrap.appendChild(table); box.appendChild(wrap);
   }
 
   /* ---------- edit an entry (delete lives here, behind a confirm step) ---------- */
   var editingId = null;
   function editRow(e) {
-    var li = el('li', 'b-entry b-entry-edit');
+    var li = el('tr', 'b-lrow-edit'); var cell = el('td'); cell.colSpan = 7; var card = el('div', 'b-entry b-entry-edit'); cell.appendChild(card); li.appendChild(cell);
     var form = el('form', 'b-edit-form'); form.setAttribute('autocomplete', 'off');
     function field(label, input, wide) { var l = el('label', 'b-field' + (wide ? ' b-field-wide' : '')); l.append(el('span', null, label), input); return l; }
     var amt = el('input'); amt.id = 'ed-amount'; amt.type = 'number'; amt.inputMode = 'decimal'; amt.min = '0.01'; amt.step = '0.01'; amt.required = true; amt.value = e.amount;
@@ -362,7 +375,7 @@
     var cancel = el('button', 'b-btn b-btn-ghost b-btn-sm', 'Cancel'); cancel.type = 'button';
     var saveBtn = el('button', 'b-btn b-btn-sm', 'Save'); saveBtn.type = 'submit';
     right.append(cancel, saveBtn); bar.append(del, right);
-    form.append(bar, msg); li.appendChild(form);
+    form.append(bar, msg); card.appendChild(form);
 
     cancel.addEventListener('click', function () { editingId = null; renderList(monthEntries()); });
     var armed = false;
