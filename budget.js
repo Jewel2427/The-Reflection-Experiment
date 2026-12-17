@@ -328,12 +328,64 @@
         var txt = el('div', 'b-entry-text');
         txt.append(el('strong', null, e.category), el('span', null, TYPES[e.type].label + (e.note ? ' · ' + e.note : '')));
         var amt = el('span', 'b-entry-amt' + (e.type === 'income' ? ' is-in' : ''), (e.type === 'income' ? '+' : '−') + money(e.amount));
-        var del = el('button', 'b-x', '×'); del.type = 'button'; del.title = 'Delete'; del.setAttribute('aria-label', 'Delete ' + e.category + ' ' + money(e.amount));
-        del.addEventListener('click', function () { entries = entries.filter(function (x) { return x.id !== e.id; }); save(K.entries, entries); render(); });
-        li.append(sw, txt, amt, del); ul.appendChild(li);
+        if (e.id === editingId) { ul.appendChild(editRow(e)); return; }
+        var edit = el('button', 'b-edit', 'Edit'); edit.type = 'button'; edit.setAttribute('aria-label', 'Edit ' + e.category + ' ' + money(e.amount));
+        edit.addEventListener('click', function () { editingId = e.id; renderList(monthEntries()); var f = $('ed-amount'); if (f) f.focus(); });
+        li.append(sw, txt, amt, edit); ul.appendChild(li);
       });
       sec.append(head, ul); box.appendChild(sec);
     });
+  }
+
+  /* ---------- edit an entry (delete lives here, behind a confirm step) ---------- */
+  var editingId = null;
+  function editRow(e) {
+    var li = el('li', 'b-entry b-entry-edit');
+    var form = el('form', 'b-edit-form'); form.setAttribute('autocomplete', 'off');
+    function field(label, input, wide) { var l = el('label', 'b-field' + (wide ? ' b-field-wide' : '')); l.append(el('span', null, label), input); return l; }
+    var amt = el('input'); amt.id = 'ed-amount'; amt.type = 'number'; amt.inputMode = 'decimal'; amt.min = '0.01'; amt.step = '0.01'; amt.required = true; amt.value = e.amount;
+    var date = el('input'); date.type = 'date'; date.required = true; date.value = e.date;
+    var note = el('input'); note.type = 'text'; note.maxLength = 80; note.value = e.note || ''; note.placeholder = 'Optional';
+    var cat = null;
+    form.append(field('Amount', amt));
+    if (e.type !== 'debt' && CATS[e.type]) {
+      cat = el('select');
+      var opts = CATS[e.type].slice(); if (opts.indexOf(e.category) < 0) opts.unshift(e.category);
+      opts.forEach(function (c) { var o = el('option', null, c); o.value = c; cat.appendChild(o); });
+      cat.value = e.category; form.append(field('Category', cat));
+    } else form.append(field('Debt', (function () { var s = el('span', 'b-edit-fixed', e.category); return s; })()));
+    form.append(field('Date', date), field('Note', note, true));
+    var msg = el('p', 'b-edit-msg'); msg.setAttribute('role', 'status');
+    var bar = el('div', 'b-edit-bar');
+    var del = el('button', 'b-edit-del', 'Delete'); del.type = 'button';
+    var right = el('div', 'b-edit-right');
+    var cancel = el('button', 'b-btn b-btn-ghost b-btn-sm', 'Cancel'); cancel.type = 'button';
+    var saveBtn = el('button', 'b-btn b-btn-sm', 'Save'); saveBtn.type = 'submit';
+    right.append(cancel, saveBtn); bar.append(del, right);
+    form.append(bar, msg); li.appendChild(form);
+
+    cancel.addEventListener('click', function () { editingId = null; renderList(monthEntries()); });
+    var armed = false;
+    del.addEventListener('click', function () {
+      if (!armed) { armed = true; del.textContent = 'Yes, delete it'; del.classList.add('is-armed'); msg.textContent = 'Tap "Yes, delete it" to remove this entry for good.'; return; }
+      entries = entries.filter(function (x) { return x.id !== e.id; }); save(K.entries, entries); editingId = null; render();
+    });
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var a = round2(parseFloat(amt.value));
+      if (!(a > 0) || !date.value) { msg.textContent = 'Enter an amount and a date.'; return; }
+      entries = entries.map(function (x) {
+        if (x.id !== e.id) return x;
+        var y = Object.assign({}, x, { amount: a, date: date.value, note: note.value.trim() });
+        if (cat) y.category = cat.value;
+        return y;
+      });
+      save(K.entries, entries); editingId = null;
+      if (date.value.slice(0, 7) !== ym(view)) { var dd = parseYmd(date.value); view = new Date(dd.getFullYear(), dd.getMonth(), 1); $('f-date').value = defaultDate(); }
+      render();
+    });
+    form.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') cancel.click(); });
+    return li;
   }
 
   /* ---------- entry form ---------- */
