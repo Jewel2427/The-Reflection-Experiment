@@ -332,9 +332,10 @@
       var dateLabel = e.date === ymd(today) ? 'Today' : parseYmd(e.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
       var tdDate = el('td', 'b-l-date', dateLabel); tdDate.setAttribute('data-label', 'Date');
       var tdType = el('td', 'b-l-type'); tdType.setAttribute('data-label', 'Type');
-      var sw = el('i', 'b-sw'); sw.style.background = TYPES[e.type].color; tdType.append(sw, el('span', null, TYPES[e.type].label));
-      var tdDesc = el('td', 'b-l-desc'); tdDesc.setAttribute('data-label', 'Description');
-      tdDesc.append(el('strong', null, e.category)); if (e.note) tdDesc.append(el('span', null, e.note));
+      var sw = el('i', 'b-sw'); sw.style.background = TYPES[e.type].color; sw.title = TYPES[e.type].label;
+      tdType.title = TYPES[e.type].label + ': ' + e.category;
+      tdType.append(sw, el('span', null, e.category), el('span', 'sr-only', ' (' + TYPES[e.type].label + ')'));
+      var tdDesc = el('td', 'b-l-desc' + (e.note ? '' : ' is-empty'), e.note || '—'); tdDesc.setAttribute('data-label', 'Description');
       var tdIn = el('td', 'is-num b-l-in', isIn ? money(e.amount) : ''); tdIn.setAttribute('data-label', 'Cash in');
       var tdOut = el('td', 'is-num b-l-out', isIn ? '' : money(e.amount)); tdOut.setAttribute('data-label', 'Cash out');
       var b = balOf[e.id];
